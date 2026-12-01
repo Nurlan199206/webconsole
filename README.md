@@ -2,6 +2,49 @@
 
 A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Console: Go backend, React frontend, sign-in with a token or LDAP.
 
+## Screenshots
+
+### Overview
+
+![Overview](images/1.png)
+
+### Pod logs
+
+![Pod logs](images/5.png)
+
+### Pod details
+
+![Pod details](images/9.png)
+
+<details>
+<summary>More screenshots</summary>
+
+**Pods**
+
+![Pods](images/2.png)
+
+**YAML editor**
+
+![YAML editor](images/3.png)
+
+**Environment variables**
+
+![Environment variables](images/4.png)
+
+**Log color pairs**
+
+![Log color pairs](images/6.png)
+
+**Button and menu color**
+
+![Button and menu color](images/7.png)
+
+**Terminal**
+
+![Terminal](images/8.png)
+
+</details>
+
 ## Features
 
 - Sign-in with an API token or an LDAP account; LDAP is configured in the UI.
