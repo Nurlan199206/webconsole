@@ -10,7 +10,7 @@ export interface K8sObject {
     resourceVersion?: string
     labels?: Record<string, string>
     annotations?: Record<string, string>
-    ownerReferences?: { kind: string; name: string; apiVersion: string }[]
+    ownerReferences?: { kind: string; name: string; apiVersion: string; uid?: string }[]
     managedFields?: unknown
     [k: string]: unknown
   }
@@ -148,8 +148,3 @@ export const formatCpu = (cores: number) =>
 
 export const formatMemory = (bytes: number) =>
   bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(2)} GiB` : `${(bytes / 2 ** 20).toFixed(1)} MiB`
-
-/** "PersistentVolumeClaim" → "persistent volume claim"; namespaces are called projects in the UI. */
-export const kindLabel = (kind: string) =>
-  kind === 'Namespace' ? 'project'
-    : kind.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').toLowerCase()

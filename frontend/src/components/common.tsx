@@ -66,7 +66,6 @@ export function Modal({ title, children, onClose }: { title: string; children: R
 export interface MenuItem {
   label: string
   run: () => void
-  danger?: boolean
 }
 
 export function Menu({ items, label = '⋮' }: { items: MenuItem[]; label?: string }) {
@@ -74,36 +73,41 @@ export function Menu({ items, label = '⋮' }: { items: MenuItem[]; label?: stri
   useEffect(() => {
     if (!pos) return
     const close = () => setPos(null)
+    // a long menu scrolls by itself and must stay open then
+    const scrolled = (e: Event) => { if (!(e.target instanceof Element && e.target.closest('.menu'))) close() }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     window.addEventListener('click', close)
     window.addEventListener('resize', close)
     window.addEventListener('keydown', key)
-    document.addEventListener('scroll', close, true)
+    document.addEventListener('scroll', scrolled, true)
     return () => {
       window.removeEventListener('click', close)
       window.removeEventListener('resize', close)
       window.removeEventListener('keydown', key)
-      document.removeEventListener('scroll', close, true)
+      document.removeEventListener('scroll', scrolled, true)
     }
   }, [pos])
   return (
     <>
       <button
-        className={label === '⋮' ? 'btn-icon' : 'btn'}
+        className={label === '⋮' ? 'btn-icon' : 'btn menu-toggle'}
         aria-label={label === '⋮' ? 'Actions' : undefined}
         aria-expanded={!!pos}
         onClick={(e) => {
           e.stopPropagation()
           const r = e.currentTarget.getBoundingClientRect()
-          const height = items.length * 36 + 8
-          const top = r.bottom + height > window.innerHeight ? Math.max(4, r.top - height) : r.bottom
+          const height = Math.min(items.length * 40 + 18, window.innerHeight - 8)
+          // below the button, else above it, else as low as it fits
+          const top = r.bottom + height <= window.innerHeight ? r.bottom
+            : r.top - height >= 4 ? r.top - height
+            : Math.max(4, window.innerHeight - height - 4)
           setPos(pos ? null : { top, right: window.innerWidth - r.right })
         }}
-      >{label}</button>
+      >{label.endsWith(' ▾') ? <>{label.slice(0, -2)}<span className="caret" aria-hidden /></> : label}</button>
       {pos && (
         <div className="menu" style={pos} role="menu">
           {items.map((i) => (
-            <button key={i.label} role="menuitem" className={i.danger ? 'danger' : ''} onClick={i.run}>{i.label}</button>
+            <button key={i.label} role="menuitem" onClick={i.run}>{i.label}</button>
           ))}
         </div>
       )}

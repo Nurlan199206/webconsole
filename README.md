@@ -8,6 +8,8 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Live CPU and memory of pods, containers and nodes (needs metrics-server).
 - Selectable color of buttons and menu highlights, remembered in the browser.
 - Light and dark theme, following the system preference until chosen.
+- Deployment actions as in the OpenShift console (autoscaler, disruption budget, storage, update strategy,
+  resource limits, health checks, labels, annotations) and ReplicaSets and Environment tabs.
 - Column management in every list (like the OpenShift console), remembered in the browser.
 - Overview: version, nodes, pods, CPU/memory requests and usage, warnings.
 - Projects (namespaces), workloads, networking, storage, configuration, nodes, RBAC, CRDs and their objects.

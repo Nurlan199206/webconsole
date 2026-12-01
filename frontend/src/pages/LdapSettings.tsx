@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { getLdapSettings, saveLdapSettings, testLdapSettings, type LdapConfig, type LdapSettings as Settings } from '../api'
 import { ErrorAlert, Loading } from '../components/common'
+import PasswordInput from '../components/PasswordInput'
 import { useMe, useTitle } from '../hooks'
 
 type TextKey = { [K in keyof LdapConfig]: LdapConfig[K] extends string ? K : never }[keyof LdapConfig]
@@ -61,13 +62,16 @@ export default function LdapSettings() {
     )
   })
 
-  const field = (key: TextKey, label: string, hint?: ReactNode, props: { type?: string; placeholder?: string } = {}) => (
+  const field = (key: TextKey, label: string, hint?: ReactNode, { secret, ...props }: { secret?: boolean; placeholder?: string } = {}) => {
+    const Control = secret ? PasswordInput : 'input'
+    return (
     <label className="field">
       <span>{label}</span>
-      <input value={form[key]} onChange={(e) => set(key, e.target.value)} spellCheck={false} autoComplete="off" {...props} />
+      <Control value={form[key]} onChange={(e) => set(key, e.target.value)} spellCheck={false} autoComplete={secret ? 'new-password' : 'off'} {...props} />
       {hint && <small className="muted">{hint}</small>}
     </label>
-  )
+    )
+  }
   const flag = (key: FlagKey, label: string) => (
     <label className="inline"><input type="checkbox" checked={form[key]} onChange={(e) => set(key, e.target.checked)} /> {label}</label>
   )
@@ -99,7 +103,7 @@ export default function LdapSettings() {
           {field('bindDN', 'Bind DN', 'Service account used to search. Leave empty for anonymous search.', { placeholder: 'cn=reader,dc=example,dc=com' })}
           {field('bindPassword', 'Bind password',
             settings.hasBindPassword ? 'A password is stored. Leave empty to keep it.' : undefined,
-            { type: 'password', placeholder: settings.hasBindPassword ? '••••••••' : '' })}
+            { secret: true, placeholder: settings.hasBindPassword ? '••••••••' : '' })}
         </div>
 
         <div className="card">
@@ -124,7 +128,7 @@ export default function LdapSettings() {
           <p className="muted">Checks the values in the form without saving them. Without a username only the connection and bind are tested.</p>
           <div className="toolbar">
             <input value={testUser} onChange={(e) => setTestUser(e.target.value)} placeholder="Username (optional)" aria-label="Test username" autoComplete="off" />
-            <input value={testPassword} onChange={(e) => setTestPassword(e.target.value)} placeholder="Password (optional)" aria-label="Test password" type="password" autoComplete="new-password" />
+            <PasswordInput value={testPassword} onChange={(e) => setTestPassword(e.target.value)} placeholder="Password (optional)" aria-label="Test password" autoComplete="new-password" />
             <button type="button" className="btn" disabled={busy} onClick={test}>Test connection</button>
           </div>
         </div>

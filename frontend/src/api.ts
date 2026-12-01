@@ -86,5 +86,8 @@ const send = (method: string, path: string, body: unknown, type = 'application/j
 
 export const create = (path: string, body: unknown) => send('POST', path, body)
 export const replace = (path: string, body: unknown) => send('PUT', path, body)
+/** Merges list items by their keys (containers by name, mounts by path). */
+export const strategicPatch = (path: string, body: unknown) => send('PATCH', path, body, 'application/strategic-merge-patch+json')
+export const jsonPatch = (path: string, ops: unknown[]) => send('PATCH', path, ops, 'application/json-patch+json')
 export const mergePatch = (path: string, body: unknown) => send('PATCH', path, body, 'application/merge-patch+json')
 export const remove = (path: string) => send('DELETE', path, { propagationPolicy: 'Background' })

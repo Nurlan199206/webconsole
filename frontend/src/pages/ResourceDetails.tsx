@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { k8s, replace } from '../api'
 import { useActions } from '../components/actions'
 import { Badge, ErrorAlert, Labels, Loading, Menu, ResourceLink, Status } from '../components/common'
+import Environment from '../components/Environment'
 import Logs from '../components/Logs'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
@@ -35,7 +36,9 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
   const tabs = [
     ['details', 'Details'],
     ['yaml', 'YAML'],
+    ...(def.key === 'deployments' ? [['replicasets', 'ReplicaSets']] : []),
     ...(hasPods ? [['pods', 'Pods']] : []),
+    ...(def.key === 'deployments' ? [['environment', 'Environment']] : []),
     ...(def.key === 'pods' ? [['logs', 'Logs'], ['terminal', 'Terminal']] : []),
     ['events', 'Events'],
   ]
@@ -60,7 +63,9 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
         <Suspense fallback={<Loading />}>
           {tab === 'details' && <Summary def={def} obj={obj} />}
           {tab === 'yaml' && <YamlTab path={path} initial={obj} />}
+          {tab === 'replicasets' && def.key === 'deployments' && <ReplicaSetsTab obj={obj} />}
           {tab === 'pods' && hasPods && <PodsTab def={def} obj={obj} />}
+          {tab === 'environment' && def.key === 'deployments' && <Environment path={path} initial={obj} />}
           {tab === 'logs' && def.key === 'pods' && <Logs pod={obj} />}
           {tab === 'terminal' && def.key === 'pods' && <Terminal pod={obj} />}
           {tab === 'events' && <EventsTab def={def} obj={obj} />}
@@ -241,6 +246,39 @@ function YamlTab({ path, initial }: { path: string; initial: K8sObject }) {
         <button className="btn btn-primary" disabled={busy || text === snapshot.text} onClick={save}>Save</button>
         <button className="btn" disabled={busy} onClick={reload}>Reload</button>
       </div>
+    </div>
+  )
+}
+
+const REVISION = 'deployment.kubernetes.io/revision'
+const revision = (o: K8sObject) => Number(o.metadata.annotations?.[REVISION] ?? 0)
+
+/** ReplicaSets owned by a Deployment, the newest revision first. */
+function ReplicaSetsTab({ obj }: { obj: K8sObject }) {
+  const replicasets = byKey('replicasets')!
+  const selector = labelSelector(obj.spec?.selector)
+  const { data, error, loading, reload } = useK8s<{ items: K8sObject[] }>(
+    `${listPath(replicasets, obj.metadata.namespace)}?labelSelector=${encodeURIComponent(selector)}`)
+  const actions = useActions(replicasets, reload)
+  // The selector may match ReplicaSets of other owners: compare the uid.
+  const items = (data?.items ?? [])
+    .filter((r) => r.metadata.ownerReferences?.some((o) => o.uid === obj.metadata.uid))
+    .sort((a, b) => revision(b) - revision(a))
+  const [name, ...rest] = columnsFor(replicasets, false)
+  return (
+    <div className="card">
+      <ErrorAlert error={error} />
+      {actions.element}
+      {loading && <Loading />}
+      {data && (
+        <Table
+          rows={items}
+          rowKey={(o) => o.metadata.uid!}
+          empty="No ReplicaSets"
+          columns={[name, { title: 'Revision', render: (o) => revision(o) || '—', sort: revision }, ...rest,
+            { title: '', render: (o) => <Menu items={actions.items(o)} /> }]}
+        />
+      )}
     </div>
   )
 }
