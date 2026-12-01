@@ -3,6 +3,7 @@ import { k8sRaw } from '../api'
 import type { K8sObject } from '../k8s'
 import { ErrorAlert } from './common'
 import { containerNames } from './containers'
+import { useExpand } from './useExpand'
 
 const MAX_CHARS = 1_000_000
 
@@ -17,6 +18,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const [ended, setEnded] = useState(false)
   const box = useRef<HTMLPreElement>(null)
   const stick = useRef(true)
+  const expand = useExpand(true)
   const { name, namespace } = pod.metadata
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   }
 
   return (
-    <div className="card">
+    <div className={expand.className}>
       <div className="toolbar">
         <select value={container} onChange={(e) => setContainer(e.target.value)} aria-label="Container">
           {names.map((n) => <option key={n}>{n}</option>)}
@@ -69,8 +71,11 @@ export default function Logs({ pod }: { pod: K8sObject }) {
         <label><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow</label>
         <label><input type="checkbox" checked={previous} onChange={(e) => setPrevious(e.target.checked)} /> Previous instance</label>
         <label><input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} /> Wrap lines</label>
-        <button className="btn" onClick={download} disabled={!text}>Download</button>
         {ended && <span className="muted">End of stream</span>}
+        <div className="toolbar-right">
+          <button className="btn" onClick={download} disabled={!text}>Download</button>
+          {expand.button}
+        </div>
       </div>
       <ErrorAlert error={error} />
       <pre

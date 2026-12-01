@@ -4,6 +4,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import type { K8sObject } from '../k8s'
 import { containerNames } from './containers'
+import { useExpand } from './useExpand'
 
 // Exec protocol: the first byte of a message is the channel number.
 const STDIN = 0, STDOUT = 1, STDERR = 2, ERROR = 3, RESIZE = 4
@@ -14,6 +15,7 @@ export default function Terminal({ pod }: { pod: K8sObject }) {
   const [attempt, setAttempt] = useState(0)
   const [closed, setClosed] = useState(false)
   const host = useRef<HTMLDivElement>(null)
+  const expand = useExpand(false)
   const { name, namespace } = pod.metadata
 
   useEffect(() => {
@@ -72,12 +74,13 @@ export default function Terminal({ pod }: { pod: K8sObject }) {
   }, [name, namespace, container, attempt])
 
   return (
-    <div className="card">
+    <div className={expand.className}>
       <div className="toolbar">
         <select value={container} onChange={(e) => setContainer(e.target.value)} aria-label="Container">
           {names.map((n) => <option key={n}>{n}</option>)}
         </select>
         {closed && <button className="btn" onClick={() => setAttempt(attempt + 1)}>Reconnect</button>}
+        <div className="toolbar-right">{expand.button}</div>
       </div>
       <div className="terminal"><div ref={host} /></div>
     </div>
