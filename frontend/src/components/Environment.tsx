@@ -79,6 +79,7 @@ function Editor({ path, target, onLoad }: { path: string; target: Target; onLoad
   const [error, setError] = useState<Error>()
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [onDelete, setOnDelete] = useState(false)
   const changed = JSON.stringify(rows) !== JSON.stringify(target.env ?? [])
   const update = (next: EnvVar[]) => { setRows(next); setSaved(false) }
   const set = (i: number, change: Partial<EnvVar>) => update(rows.map((r, n) => (n === i ? { ...r, ...change } : r)))
@@ -92,6 +93,7 @@ function Editor({ path, target, onLoad }: { path: string; target: Target; onLoad
   const save = () => run(async () => {
     const next = await jsonPatch(path, envPatch(target.list, target.index, target.name, target.env, rows))
     setSaved(true)
+    setOnDelete(next.spec.updateStrategy?.type === 'OnDelete')
     // keep this editor (and its message) mounted until the values are shown
     target.env = next.spec.template.spec[target.list][target.index].env
     setRows(target.env ?? [])
@@ -108,7 +110,10 @@ function Editor({ path, target, onLoad }: { path: string; target: Target; onLoad
               <input value={r.name} onChange={(e) => set(i, { name: e.target.value })} aria-label={`Name ${i + 1}`} spellCheck={false} />
               {r.valueFrom
                 ? <span className="muted">{envSource(r.valueFrom)}</span>
-                : <input value={r.value ?? ''} onChange={(e) => set(i, { value: e.target.value })} aria-label={`Value ${i + 1}`} spellCheck={false} />}
+                : <textarea rows={(r.value ?? '').split('\n').length} value={r.value ?? ''} onChange={(e) => set(i, { value: e.target.value })}
+                    // Enter by accident must not become a part of the value
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) e.preventDefault() }}
+                    aria-label={`Value ${i + 1}`} spellCheck={false} />}
               <button type="button" className="btn-icon" aria-label={`Remove variable ${i + 1}`} onClick={() => update(rows.filter((_, n) => n !== i))}>✕</button>
             </div>
           ))}
@@ -117,7 +122,7 @@ function Editor({ path, target, onLoad }: { path: string; target: Target; onLoad
       <button type="button" className="btn-link" onClick={() => update([...rows, { name: '', value: '' }])}>+ Add variable</button>
       <EnvFrom items={target.envFrom} />
       <ErrorAlert error={error} />
-      {saved && <div className="alert alert-ok">Saved. Pods are being updated.</div>}
+      {saved && <div className="alert alert-ok">Saved. {onDelete ? 'The update strategy is OnDelete: delete the pods to apply.' : 'Pods are being updated.'}</div>}
       <div className="toolbar">
         <button className="btn btn-primary" disabled={busy || !changed} onClick={save}>Save</button>
         <button className="btn" disabled={busy} onClick={reload}>Reload</button>

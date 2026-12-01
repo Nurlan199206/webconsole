@@ -33,12 +33,13 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
   useTitle(`${name} · ${def.kind}`)
 
   const hasPods = ['deployments', 'statefulsets', 'daemonsets', 'replicasets', 'jobs', 'services', 'nodes'].includes(def.key)
+  const hasEnvironment = ['deployments', 'statefulsets', 'daemonsets'].includes(def.key)
   const tabs = [
     ['details', 'Details'],
     ['yaml', 'YAML'],
     ...(def.key === 'deployments' ? [['replicasets', 'ReplicaSets']] : []),
     ...(hasPods ? [['pods', 'Pods']] : []),
-    ...(def.key === 'deployments' ? [['environment', 'Environment']] : []),
+    ...(hasEnvironment ? [['environment', 'Environment']] : []),
     ...(def.key === 'pods' ? [['environment', 'Environment'], ['logs', 'Logs']] : []),
     ['events', 'Events'],
     ...(def.key === 'pods' ? [['terminal', 'Terminal']] : []),
@@ -66,7 +67,7 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
           {tab === 'yaml' && <YamlTab path={path} initial={obj} />}
           {tab === 'replicasets' && def.key === 'deployments' && <ReplicaSetsTab obj={obj} />}
           {tab === 'pods' && hasPods && <PodsTab def={def} obj={obj} />}
-          {tab === 'environment' && def.key === 'deployments' && <Environment path={path} initial={obj} />}
+          {tab === 'environment' && hasEnvironment && <Environment path={path} initial={obj} />}
           {tab === 'environment' && def.key === 'pods' && <PodEnvironment pod={obj} />}
           {tab === 'logs' && def.key === 'pods' && <Logs pod={obj} />}
           {tab === 'terminal' && def.key === 'pods' && <Terminal pod={obj} />}

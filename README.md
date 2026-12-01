@@ -10,6 +10,7 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Light and dark theme, following the system preference until chosen.
 - Deployment actions as in the OpenShift console (autoscaler, disruption budget, storage, update strategy,
   resource limits, health checks, labels, annotations) and ReplicaSets and Environment tabs.
+- Environment variables of StatefulSets and DaemonSets are edited the same way.
 - Pod environment variables (read only).
 - Column management in every list (like the OpenShift console): show, hide, drag headers to reorder, drag their edges to resize;
   remembered in the browser.

@@ -262,8 +262,10 @@ input:not([type=checkbox]) { min-width: 0; }
 .pairs { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-bottom: 10px; max-height: 50vh; overflow: auto; align-items: center; }
 .pair { display: contents; }
 .modal .pairs input, .modal .pairs textarea { width: 100%; margin: 0; resize: vertical; min-width: 0; }
-.env-rows { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(180px, 2fr) auto; gap: 8px; align-items: center; margin-bottom: 12px; max-width: 900px; }
+.env-rows { display: grid; grid-template-columns: minmax(140px, 260px) minmax(180px, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 12px; max-width: 1400px; }
 .env-rows input { width: 100%; min-width: 0; }
+/* A long value wraps and the box grows with it (browsers without field-sizing scroll). */
+.env-rows textarea { width: 100%; min-width: 0; resize: vertical; field-sizing: content; overflow-wrap: anywhere; font-family: inherit; font-size: inherit; }
 .env-readonly { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: stretch; max-width: 1400px; }
 /* Looks like an input, but a long value wraps and stays visible as a whole. */
 .env-box { padding: 6px 8px; border: 1px solid var(--border); border-bottom-color: var(--input-border); background: var(--input-bg); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1lh; }
