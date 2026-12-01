@@ -8,7 +8,7 @@ import Logs from '../components/Logs'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
 import { useK8s, useTitle, useUsage } from '../hooks'
-import { age, eventTime, formatCpu, formatMemory, itemPath, labelSelector, listPath, nodeStatus, parseQuantity, podStatus, selectorString, usageKey, type K8sObject, type ResourceDef } from '../k8s'
+import { age, eventTime, formatCpu, formatMemory, itemPath, labelSelector, listPath, listTitle, nodeStatus, parseQuantity, podStatus, selectorString, usageKey, type K8sObject, type ResourceDef } from '../k8s'
 import { byKey } from '../resourceDefs'
 import { parseYaml, toYaml } from '../yaml'
 import { useResourceDef } from './useResourceDef'
@@ -48,7 +48,7 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
 
   return (
     <>
-      <div className="breadcrumbs"><Link to={`/r/${def.key}`}>{def.kind}</Link> › {ns && <>{ns} › </>}{name}</div>
+      <div className="breadcrumbs"><Link to={`/r/${def.key}`}>{listTitle(def)}</Link> › {ns && <>{ns} › </>}{name}</div>
       <div className="page-head">
         <h1><Badge kind={def.kind} /> {name} {status && <Status value={status} />}</h1>
         {obj && <Menu label="Actions ▾" items={actions.items(obj)} />}

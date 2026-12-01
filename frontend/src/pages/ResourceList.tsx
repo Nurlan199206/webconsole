@@ -7,7 +7,7 @@ import { ErrorAlert, Loading, Menu } from '../components/common'
 import { Table, type Column } from '../components/Table'
 import { additionalColumnsFor, columnsFor } from '../columns'
 import { useK8s, useProject, useTitle, useUsage } from '../hooks'
-import { eventTime, listPath, type K8sObject, type ResourceDef } from '../k8s'
+import { eventTime, listPath, listTitle, type K8sObject, type ResourceDef } from '../k8s'
 import { useResourceDef } from './useResourceDef'
 
 export default function ResourceList() {
@@ -25,7 +25,7 @@ function List({ def }: { def: ResourceDef }) {
   const navigate = useNavigate()
   const filter = params.get('q') ?? ''
   const applied = params.get('selector') ?? ''
-  const title = def.key === 'namespaces' ? 'Projects' : `${def.kind}s`.replace(/ss$/, 'ses').replace(/ys$/, 'ies')
+  const title = listTitle(def)
   useTitle(title)
 
   const query = applied ? `?labelSelector=${encodeURIComponent(applied)}` : ''

@@ -148,3 +148,7 @@ export const formatCpu = (cores: number) =>
 
 export const formatMemory = (bytes: number) =>
   bytes >= 2 ** 30 ? `${(bytes / 2 ** 30).toFixed(2)} GiB` : `${(bytes / 2 ** 20).toFixed(1)} MiB`
+
+/** The heading of a resource list, also shown in the breadcrumbs. */
+export const listTitle = (def: ResourceDef) =>
+  def.key === 'namespaces' ? 'Projects' : `${def.kind}s`.replace(/ss$/, 'ses').replace(/ys$/, 'ies')
