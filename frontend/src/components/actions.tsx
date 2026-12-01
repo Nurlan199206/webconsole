@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { create, mergePatch, remove } from '../api'
-import { apiBase, detailsUrl, itemPath, type K8sObject, type ResourceDef } from '../k8s'
+import { apiBase, detailsUrl, itemPath, kindLabel, type K8sObject, type ResourceDef } from '../k8s'
 import { ErrorAlert, Modal, type MenuItem } from './common'
 
 interface Dialog {
@@ -63,17 +63,18 @@ export function useActions(def: ResourceDef, onDone: (deleted: boolean) => void)
 
   const items = (o: K8sObject): MenuItem[] => {
     const { name, namespace } = o.metadata
+    const kind = kindLabel(def.kind)
     const path = itemPath(def, namespace, name)
     const quick = (p: Promise<unknown>) => { setError(undefined); p.then(() => onDone(false), setError) }
     const out: MenuItem[] = []
     if (def.key !== 'events') {
-      out.push({ label: 'Edit YAML', run: () => navigate(`${detailsUrl(def.key, namespace, name)}?tab=yaml`) })
+      out.push({ label: `Edit ${kind} YAML`, run: () => navigate(`${detailsUrl(def.key, namespace, name)}?tab=yaml`) })
     }
     if (['deployments', 'statefulsets', 'replicasets'].includes(def.key)) {
       out.push({
-        label: 'Scale',
+        label: `Scale ${kind}`,
         run: () => setDialog({
-          title: `Scale ${name}`,
+          title: `Scale ${kind} ${name}`,
           body: 'Desired number of replicas:',
           confirm: 'Save',
           number: o.spec?.replicas ?? 0,
@@ -83,9 +84,9 @@ export function useActions(def: ResourceDef, onDone: (deleted: boolean) => void)
     }
     if (['deployments', 'statefulsets', 'daemonsets'].includes(def.key)) {
       out.push({
-        label: 'Restart',
+        label: `Restart ${kind}`,
         run: () => setDialog({
-          title: `Restart ${name}`,
+          title: `Restart ${kind} ${name}`,
           body: 'Pods will be recreated according to the update strategy.',
           confirm: 'Restart',
           run: async () => {
@@ -99,13 +100,13 @@ export function useActions(def: ResourceDef, onDone: (deleted: boolean) => void)
     }
     if (def.key === 'nodes') {
       const off = !!o.spec?.unschedulable
-      out.push({ label: off ? 'Uncordon' : 'Cordon', run: () => quick(mergePatch(path, { spec: { unschedulable: !off } })) })
+      out.push({ label: `${off ? 'Uncordon' : 'Cordon'} ${kind}`, run: () => quick(mergePatch(path, { spec: { unschedulable: !off } })) })
     }
     if (def.key === 'cronjobs') {
       const off = !!o.spec?.suspend
-      out.push({ label: off ? 'Resume' : 'Suspend', run: () => quick(mergePatch(path, { spec: { suspend: !off } })) })
+      out.push({ label: `${off ? 'Resume' : 'Suspend'} ${kind}`, run: () => quick(mergePatch(path, { spec: { suspend: !off } })) })
       out.push({
-        label: 'Run now',
+        label: `Run ${kind} now`,
         run: () => quick(create(`${apiBase(def)}/namespaces/${namespace}/jobs`, {
           apiVersion: 'batch/v1',
           kind: 'Job',
@@ -120,12 +121,12 @@ export function useActions(def: ResourceDef, onDone: (deleted: boolean) => void)
       })
     }
     out.push({
-      label: 'Delete',
+      label: `Delete ${kind}`,
       danger: true,
       run: () => setDialog({
-        title: `Delete ${def.kind}?`,
+        title: `Delete ${kind}?`,
         body: <>Object <b>{name}</b>{namespace && <> in project <b>{namespace}</b></>} will be permanently deleted.</>,
-        confirm: 'Delete',
+        confirm: `Delete ${kind}`,
         danger: true,
         mustType: ['namespaces', 'nodes', 'customresourcedefinitions', 'persistentvolumes', 'persistentvolumeclaims'].includes(def.key) ? name : undefined,
         run: async () => { await remove(path); onDone(true) },

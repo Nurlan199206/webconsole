@@ -17,6 +17,28 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 
 Lists are refreshed by polling (every 5 s, less often when slow), not by watch.
 
+## Compatibility
+
+**Only Kubernetes 1.34 (k3s v1.34.1) has been tested.** The other rows are inferred from the API versions the
+console uses; they are expectations, not test results.
+
+| Kubernetes | Status | Limitations |
+|---|---|---|
+| newer than 1.34 | expected to work, not tested | — |
+| 1.34 | **tested** | — |
+| 1.28 – 1.33 | expected to work, not tested | — |
+| 1.23 – 1.27 | expected to work, not tested | no `SelfSubjectReview` v1: token sign-in takes a fallback path and shows "token user" instead of the user name |
+| 1.21 – 1.22 | partial, not tested | as above; the HorizontalPodAutoscalers page fails (`autoscaling/v2`) |
+| older than 1.21 | not supported | several pages and the deployment manifests rely on newer APIs |
+
+| Component | Requirement |
+|---|---|
+| CPU and memory metrics | [metrics-server](https://github.com/kubernetes-sigs/metrics-server); without it the values show "—" |
+| LDAP sign-in | impersonation rights, see `deploy/ldap-impersonation.yaml` |
+| `kubectl create token` | Kubernetes and kubectl 1.24+ |
+| Distributions | tested on k3s only; kubeadm, RKE2, EKS, GKE, AKS and OpenShift are not tested. OpenShift-specific objects (Route, DeploymentConfig) have no dedicated pages |
+| Browsers | tested in Chromium only; Chrome/Edge 111+, Firefox 113+ and Safari 16.4+ are expected to work |
+
 ## Quick start
 
 Only Docker is required:

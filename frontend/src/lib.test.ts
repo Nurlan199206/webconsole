@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { age, formatCpu, formatMemory, labelSelector, listPath, parseQuantity, podStatus, usageByName } from './k8s'
+import { age, formatCpu, formatMemory, kindLabel, labelSelector, listPath, parseQuantity, podStatus, usageByName } from './k8s'
 import { textOn } from './buttonColor'
 import { parseYaml, toYaml } from './yaml'
 
@@ -64,5 +64,12 @@ describe('button color', () => {
   it('picks readable text', () => {
     expect([textOn('#f4b400'), textOn('#ffffff'), textOn('#1f6fd0'), textOn('#000000')])
       .toEqual(['#000000', '#000000', '#ffffff', '#ffffff'])
+  })
+})
+
+describe('action labels', () => {
+  it('names the kind in words', () => {
+    expect(['Pod', 'PersistentVolumeClaim', 'HorizontalPodAutoscaler', 'Namespace', 'CSIDriver'].map(kindLabel))
+      .toEqual(['pod', 'persistent volume claim', 'horizontal pod autoscaler', 'project', 'csi driver'])
   })
 })
