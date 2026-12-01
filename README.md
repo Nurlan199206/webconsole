@@ -58,6 +58,8 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Column management in every list (like the OpenShift console): show, hide, drag headers to reorder, drag their edges to resize;
   remembered in the browser.
 - OpenShift Routes in the Networking section.
+- Utilization graphs like in the OpenShift console, from Prometheus: nodes (CPU, memory, filesystem, network,
+  pod count) and a Metrics tab of pods (CPU, memory, filesystem, network).
 - Overview: version, nodes, pods, CPU/memory requests and usage, warnings.
 - Projects (namespaces), workloads, networking, storage, configuration, nodes, RBAC, CRDs and their objects.
 - View and edit YAML, create from YAML (multiple documents), delete.
@@ -87,6 +89,7 @@ console uses; they are expectations, not test results.
 | Component | Requirement |
 |---|---|
 | CPU and memory metrics | [metrics-server](https://github.com/kubernetes-sigs/metrics-server); without it the values show "—" |
+| Graphs of nodes and pods | Prometheus with node-exporter and the kubelet's cAdvisor metrics (see below) |
 | LDAP sign-in | impersonation rights, see `deploy/ldap-impersonation.yaml` |
 | `kubectl create token` | Kubernetes and kubectl 1.24+ |
 | Distributions | tested on k3s only; kubeadm, RKE2, EKS, GKE, AKS and OpenShift are not tested. of the OpenShift-specific objects only Route has a page (checked with a stand-in CRD, not on OpenShift); DeploymentConfig has none |
@@ -136,6 +139,20 @@ An Ingress must pass the original `Host` header and support WebSocket.
 See [`nginx/webconsole.conf`](nginx/webconsole.conf): TLS, WebSocket and unbuffered logs. The console must be
 served from the root of a (sub)domain; a sub-URL is not supported.
 
+## Graphs (Prometheus)
+
+Start the console with the address of Prometheus, for example
+`-prometheus-url http://prometheus-operated.monitoring:9090`. If it needs a token and its own CA (as the Thanos
+querier of OpenShift does), add `-prometheus-token-file` and `-prometheus-ca-file`.
+
+Prometheus does not check Kubernetes permissions, so the browser cannot send queries: the console shows the graphs of
+a node or pod only to users who may `get` it, and runs its own fixed queries. The node graphs need node-exporter
+(`node_uname_info` must carry the node's host name); the pod graphs need the cAdvisor metrics. With containerd
+(k3s) cAdvisor reports no filesystem usage of containers, so that graph stays empty.
+
+For a test cluster without Prometheus: `kubectl apply -f deploy/prometheus-test.yaml`
+(then `-prometheus-url http://prometheus.monitoring:9090` for a console running in the cluster).
+
 ## LDAP
 
 Kubernetes cannot check LDAP passwords itself. The console verifies them against the directory and then calls the API
@@ -177,6 +194,9 @@ make test-ldap      # needs Docker
 | `-cluster-name` | `WEBCONSOLE_CLUSTER_NAME` | `kubernetes` |
 | `-data-dir` | `WEBCONSOLE_DATA_DIR` | `data` (`/data` in the image) |
 | `-impersonator-token-file` | `WEBCONSOLE_IMPERSONATOR_TOKEN_FILE` | none (LDAP sign-in unavailable) |
+| `-prometheus-url` | `WEBCONSOLE_PROMETHEUS_URL` | none (no graphs) |
+| `-prometheus-token-file` | `WEBCONSOLE_PROMETHEUS_TOKEN_FILE` | none |
+| `-prometheus-ca-file` | `WEBCONSOLE_PROMETHEUS_CA_FILE` | system roots |
 | `-session-ttl` | — | `12h` |
 | `-idle-timeout` | — | `2h` (an open tab polls the API and keeps the session alive) |
 

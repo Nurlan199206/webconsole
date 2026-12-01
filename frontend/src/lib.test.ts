@@ -1,3 +1,4 @@
+import { nearest, niceMax, segments } from './chart'
 import { logBuffer } from './logBuffer'
 import { routeStatus, routeUrl } from './k8s'
 import { scalarKind } from './yamlTheme'
@@ -122,5 +123,18 @@ describe('log buffer', () => {
     const c = logBuffer(100, 8)
     c.add('aaa\nbbb\nccc\n')
     expect(c.view()).toEqual({ first: 1, lines: ['bbb', 'ccc'] })
+  })
+})
+
+describe('graph scaling', () => {
+  it('rounds the axis up', () => {
+    expect([0, 0.013, 3.2, 70].map((v) => niceMax(v))).toEqual([1, 0.02, 5, 100])
+    expect(niceMax(700 * 1024 ** 2, true)).toBe(1024 ** 3)
+    expect(niceMax(3 * 1024 ** 3, true)).toBe(4 * 1024 ** 3)
+  })
+  it('does not connect or pick samples across a gap', () => {
+    expect(segments([[0, 1], [30, 2], [300, 3]], 30)).toEqual([[[0, 1], [30, 2]], [[300, 3]]])
+    expect(nearest([[0, 1], [30, 2]], 20, 30)).toEqual([30, 2])
+    expect(nearest([[0, 1]], 500, 30)).toBeUndefined()
   })
 })

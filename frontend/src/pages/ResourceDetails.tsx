@@ -5,6 +5,7 @@ import { useActions } from '../components/actions'
 import { Badge, ErrorAlert, Labels, Loading, Menu, ResourceLink, Status } from '../components/common'
 import Environment, { PodEnvironment } from '../components/Environment'
 import Logs from '../components/Logs'
+import Utilization, { nodeRows, podRows } from '../components/Utilization'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
 import { useK8s, useTitle, useUsage } from '../hooks'
@@ -36,6 +37,7 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
   const hasEnvironment = ['deployments', 'statefulsets', 'daemonsets'].includes(def.key)
   const tabs = [
     ['details', 'Details'],
+    ...(def.key === 'pods' ? [['metrics', 'Metrics']] : []),
     ['yaml', 'YAML'],
     ...(def.key === 'deployments' ? [['replicasets', 'ReplicaSets']] : []),
     ...(hasPods ? [['pods', 'Pods']] : []),
@@ -63,7 +65,9 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
       {actions.element}
       {!obj ? (!error && <Loading />) : (
         <Suspense fallback={<Loading />}>
+          {tab === 'details' && def.key === 'nodes' && <Utilization path={`nodes/${encodeURIComponent(name)}`} rows={nodeRows} />}
           {tab === 'details' && <Summary def={def} obj={obj} />}
+          {tab === 'metrics' && def.key === 'pods' && <Utilization path={`pods/${encodeURIComponent(ns!)}/${encodeURIComponent(name)}`} rows={podRows(podLimits(obj))} />}
           {tab === 'yaml' && <YamlTab path={path} initial={obj} />}
           {tab === 'replicasets' && def.key === 'deployments' && <ReplicaSetsTab obj={obj} />}
           {tab === 'pods' && hasPods && <PodsTab def={def} obj={obj} />}
@@ -76,6 +80,15 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
       )}
     </>
   )
+}
+
+/** The sum of the limits; 0 when a container has none, as then there is no limit. */
+function podLimits(pod: K8sObject) {
+  const containers: any[] = pod.spec?.containers ?? []
+  const total = (key: 'cpu' | 'memory') => containers.every((c) => c.resources?.limits?.[key])
+    ? containers.reduce((sum, c) => sum + parseQuantity(c.resources.limits[key]), 0)
+    : 0
+  return { cpu: total('cpu'), memory: total('memory') }
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

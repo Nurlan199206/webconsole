@@ -57,6 +57,9 @@ spec:
               value: /var/run/secrets/kubernetes.io/serviceaccount/token
             - name: WEBCONSOLE_CLUSTER_NAME
               value: my-cluster
+            # Graphs of nodes and pods:
+            # - name: WEBCONSOLE_PROMETHEUS_URL
+            #   value: http://prometheus-operated.monitoring:9090
             # Enable when TLS is terminated at an Ingress:
             # - name: WEBCONSOLE_SECURE_COOKIE
             #   value: "true"

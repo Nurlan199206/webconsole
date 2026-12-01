@@ -66,6 +66,19 @@ export const saveLdapSettings = (config: LdapConfig) => api<LdapSettings>('setti
 export const testLdapSettings = (body: { config: LdapConfig; testUsername: string; testPassword: string }) =>
   api<{ message: string; user?: Me['user'] }>('settings/ldap/test', json('POST', body))
 
+export interface Metrics {
+  /** false: the console has no Prometheus */
+  configured: boolean
+  start?: number
+  end?: number
+  step?: number
+  series?: Record<string, { points: [number, number][] }>
+}
+
+/** path: "nodes/<name>" or "pods/<namespace>/<name>" */
+export const getMetrics = (path: string, range: string, signal?: AbortSignal) =>
+  api<Metrics>(`metrics/${path}?range=${range}`, { signal })
+
 /** Calls the Kubernetes API through the backend proxy. */
 export async function k8sRaw(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(`/api/k8s${path}`, init)

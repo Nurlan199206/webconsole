@@ -1,0 +1,256 @@
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Prometheus knows nothing about Kubernetes permissions. The browser therefore
+// cannot send queries: it names a node or a pod, the console checks that the
+// user may read it and runs its own fixed queries.
+
+type prometheus struct {
+	url       *url.URL
+	tokenFile string
+	client    *http.Client
+}
+
+func newPrometheus(cfg Config) (*prometheus, error) {
+	if cfg.PrometheusURL == "" {
+		return nil, nil
+	}
+	u, err := url.Parse(cfg.PrometheusURL)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return nil, fmt.Errorf("invalid Prometheus URL: %q", cfg.PrometheusURL)
+	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.MaxIdleConnsPerHost = 20
+	if cfg.PrometheusCAFile != "" {
+		pem, err := os.ReadFile(cfg.PrometheusCAFile)
+		if err != nil {
+			return nil, err
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			return nil, errors.New("no PEM certificates in -prometheus-ca-file")
+		}
+		transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: pool}
+	}
+	return &prometheus{url: u, tokenFile: cfg.PrometheusTokenFile, client: &http.Client{Transport: transport, Timeout: 20 * time.Second}}, nil
+}
+
+type series struct {
+	Points [][2]float64 `json:"points"` // Unix seconds and value
+}
+
+func (p *prometheus) queryRange(ctx context.Context, query string, end time.Time, span, step time.Duration) (series, error) {
+	out := series{Points: [][2]float64{}}
+	form := url.Values{
+		"query": {query},
+		"start": {strconv.FormatInt(end.Add(-span).Unix(), 10)},
+		"end":   {strconv.FormatInt(end.Unix(), 10)},
+		"step":  {strconv.Itoa(int(step.Seconds()))},
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.url.JoinPath("/api/v1/query_range").String(), strings.NewReader(form.Encode()))
+	if err != nil {
+		return out, err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if p.tokenFile != "" { // re-read every time: projected tokens rotate
+		token, err := os.ReadFile(p.tokenFile)
+		if err != nil {
+			return out, err
+		}
+		req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(string(token)))
+	}
+	resp, err := p.client.Do(req)
+	if err != nil {
+		return out, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return out, fmt.Errorf("Prometheus replied %s", resp.Status)
+	}
+	var body struct {
+		Data struct {
+			Result []struct {
+				Values [][2]any `json:"values"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&body); err != nil {
+		return out, err
+	}
+	if len(body.Data.Result) == 0 {
+		return out, nil
+	}
+	// Every query aggregates into a single series.
+	for _, v := range body.Data.Result[0].Values {
+		t, ok := v[0].(float64)
+		s, ok2 := v[1].(string)
+		n, err := strconv.ParseFloat(s, 64)
+		// NaN and Inf cannot be written as JSON.
+		if ok && ok2 && err == nil && n-n == 0 {
+			out.Points = append(out.Points, [2]float64{t, n})
+		}
+	}
+	return out, nil
+}
+
+// Names go into PromQL strings, so only what Kubernetes allows is accepted.
+var objectName = regexp.MustCompile(`^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$`)
+
+// nodeQueries joins node-exporter metrics with the host name of the node:
+// the "instance" label differs between installations.
+func nodeQueries(node string) map[string]string {
+	// The host name may be the short or the full form of the node name.
+	host := regexp.QuoteMeta(node)
+	if _, err := netip.ParseAddr(node); err != nil {
+		short, _, _ := strings.Cut(node, ".")
+		host = regexp.QuoteMeta(short) + `(\..*)?`
+	}
+	// QuoteMeta's backslashes must survive the PromQL string.
+	on := fmt.Sprintf(` * on(instance) group_left() node_uname_info{nodename=~"%s"}`, strings.ReplaceAll(host, `\`, `\\`))
+	const disk = `{fstype=~"ext[234]|xfs|btrfs|zfs"}`
+	const nic = `{device!~"lo|veth.*|docker.*|br.*|flannel.*|cni.*|cali.*|tun.*|ovs.*|ovn.*|genev.*"}`
+	perDisk := func(expr string) string { return `sum(max by (instance, device) (` + expr + `)` + on + `)` }
+	return map[string]string{
+		"cpu":             `sum(rate(node_cpu_seconds_total{mode!~"idle|iowait|steal"}[5m])` + on + `)`,
+		"cpuTotal":        `count(node_cpu_seconds_total{mode="idle"}` + on + `)`,
+		"memory":          `sum((node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)` + on + `)`,
+		"memoryTotal":     `sum(node_memory_MemTotal_bytes` + on + `)`,
+		"filesystem":      perDisk(`node_filesystem_size_bytes` + disk + ` - node_filesystem_avail_bytes` + disk),
+		"filesystemTotal": perDisk(`node_filesystem_size_bytes` + disk),
+		"networkIn":       `sum(rate(node_network_receive_bytes_total` + nic + `[5m])` + on + `)`,
+		"networkOut":      `sum(rate(node_network_transmit_bytes_total` + nic + `[5m])` + on + `)`,
+		"pods":            fmt.Sprintf(`sum(kubelet_running_pods{node="%[1]s"}) or count(kube_pod_info{node="%[1]s"})`, node),
+	}
+}
+
+// podQueries uses the cAdvisor metrics of the kubelet.
+func podQueries(namespace, pod string) map[string]string {
+	all := fmt.Sprintf(`{namespace="%s",pod="%s"}`, namespace, pod)
+	// without the sums of the whole pod and its sandbox
+	containers := fmt.Sprintf(`{namespace="%s",pod="%s",container!="",container!="POD"}`, namespace, pod)
+	return map[string]string{
+		"cpu":        `sum(rate(container_cpu_usage_seconds_total` + containers + `[5m]))`,
+		"memory":     `sum(container_memory_working_set_bytes` + containers + `)`,
+		"filesystem": `sum(container_fs_usage_bytes` + containers + `)`,
+		"networkIn":  `sum(rate(container_network_receive_bytes_total` + all + `[5m]))`,
+		"networkOut": `sum(rate(container_network_transmit_bytes_total` + all + `[5m]))`,
+	}
+}
+
+var metricRanges = map[string]struct{ span, step time.Duration }{
+	"1h":  {time.Hour, 30 * time.Second},
+	"6h":  {6 * time.Hour, 3 * time.Minute},
+	"24h": {24 * time.Hour, 12 * time.Minute},
+}
+
+// mayGet asks the API server whether the user may read the object.
+func (s *server) mayGet(ctx context.Context, ss session, resource, namespace, name string) (bool, error) {
+	body, err := json.Marshal(map[string]any{
+		"apiVersion": "authorization.k8s.io/v1", "kind": "SelfSubjectAccessReview",
+		"spec": map[string]any{"resourceAttributes": map[string]string{"verb": "get", "resource": resource, "namespace": namespace, "name": name}},
+	})
+	if err != nil {
+		return false, err
+	}
+	var review struct {
+		Status struct {
+			Allowed bool `json:"allowed"`
+		} `json:"status"`
+	}
+	code, err := s.callAPI(ctx, ss, http.MethodPost, "/apis/authorization.k8s.io/v1/selfsubjectaccessreviews", string(body), &review)
+	if err != nil {
+		return false, err
+	}
+	return (code == http.StatusOK || code == http.StatusCreated) && review.Status.Allowed, nil
+}
+
+func (s *server) handleNodeMetrics(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("name")
+	s.serveMetrics(w, r, "nodes", "", name, func() map[string]string { return nodeQueries(name) })
+}
+
+func (s *server) handlePodMetrics(w http.ResponseWriter, r *http.Request) {
+	namespace, name := r.PathValue("namespace"), r.PathValue("name")
+	if !objectName.MatchString(namespace) {
+		writeError(w, http.StatusBadRequest, "invalid name")
+		return
+	}
+	s.serveMetrics(w, r, "pods", namespace, name, func() map[string]string { return podQueries(namespace, name) })
+}
+
+func (s *server) serveMetrics(w http.ResponseWriter, r *http.Request, resource, namespace, name string, queries func() map[string]string) {
+	_, ss, ok := s.currentSession(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "no active session")
+		return
+	}
+	if !objectName.MatchString(name) {
+		writeError(w, http.StatusBadRequest, "invalid name")
+		return
+	}
+	span, ok := metricRanges[r.URL.Query().Get("range")]
+	if !ok {
+		span = metricRanges["1h"]
+	}
+	allowed, err := s.mayGet(r.Context(), ss, resource, namespace, name)
+	if err != nil {
+		log.Printf("metrics access review: %v", err)
+		writeError(w, http.StatusBadGateway, "the cluster API server is unavailable")
+		return
+	}
+	if !allowed {
+		writeError(w, http.StatusForbidden, "you are not allowed to read this object")
+		return
+	}
+	if s.prometheus == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"configured": false})
+		return
+	}
+
+	var (
+		wg     sync.WaitGroup
+		mu     sync.Mutex
+		result = map[string]series{}
+		failed error
+		end    = time.Now()
+	)
+	for key, query := range queries() {
+		wg.Go(func() {
+			data, err := s.prometheus.queryRange(r.Context(), query, end, span.span, span.step)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				failed = err
+			}
+			result[key] = data
+		})
+	}
+	wg.Wait()
+	if failed != nil {
+		log.Printf("Prometheus: %v", failed)
+		writeError(w, http.StatusBadGateway, "Prometheus is unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"configured": true, "start": end.Add(-span.span).Unix(), "end": end.Unix(), "step": int(span.step.Seconds()), "series": result,
+	})
+}

@@ -27,6 +27,7 @@ type server struct {
 	// compressed holds gzipped copies of the static files.
 	compressed map[string][]byte
 	ldap       *ldapStore
+	prometheus *prometheus // nil when not configured
 	attempts   *limiter
 	// ldapLookup is replaced in tests.
 	ldapLookup func(c LDAPConfig, username, password string, checkPassword bool) (UserInfo, error)
@@ -70,7 +71,12 @@ func newServer(cfg Config) (*server, error) {
 	if err != nil {
 		return nil, err
 	}
+	prom, err := newPrometheus(cfg)
+	if err != nil {
+		return nil, err
+	}
 	s := &server{
+		prometheus: prom,
 		compressed: compressed,
 		ldap:       store,
 		attempts:   newLimiter(5 * time.Minute),
@@ -96,6 +102,8 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /api/settings/ldap", s.requireAdmin(s.handleGetLDAP))
 	mux.HandleFunc("PUT /api/settings/ldap", s.requireAdmin(s.handlePutLDAP))
 	mux.HandleFunc("POST /api/settings/ldap/test", s.requireAdmin(s.handleTestLDAP))
+	mux.HandleFunc("GET /api/metrics/nodes/{name}", s.handleNodeMetrics)
+	mux.HandleFunc("GET /api/metrics/pods/{namespace}/{name}", s.handlePodMetrics)
 	mux.HandleFunc(proxyPrefix+"/", s.handleProxy)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")

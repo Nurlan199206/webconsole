@@ -26,8 +26,12 @@ type Config struct {
 	DataDir            string
 	// ImpersonatorTokenFile enables LDAP logins.
 	ImpersonatorTokenFile string
-	SessionTTL            time.Duration
-	IdleTimeout           time.Duration
+	// PrometheusURL enables the graphs of nodes and pods.
+	PrometheusURL       string
+	PrometheusTokenFile string
+	PrometheusCAFile    string
+	SessionTTL          time.Duration
+	IdleTimeout         time.Duration
 }
 
 func env(name, def string) string {
@@ -54,6 +58,9 @@ func loadConfig() (Config, error) {
 	flag.StringVar(&c.ClusterName, "cluster-name", env("WEBCONSOLE_CLUSTER_NAME", "kubernetes"), "cluster name shown in the UI")
 	flag.StringVar(&c.DataDir, "data-dir", env("WEBCONSOLE_DATA_DIR", "data"), "directory for settings edited in the UI")
 	flag.StringVar(&c.ImpersonatorTokenFile, "impersonator-token-file", env("WEBCONSOLE_IMPERSONATOR_TOKEN_FILE", ""), "service account token used to impersonate LDAP users")
+	flag.StringVar(&c.PrometheusURL, "prometheus-url", env("WEBCONSOLE_PROMETHEUS_URL", ""), "Prometheus URL, for the graphs of nodes and pods")
+	flag.StringVar(&c.PrometheusTokenFile, "prometheus-token-file", env("WEBCONSOLE_PROMETHEUS_TOKEN_FILE", ""), "bearer token for Prometheus")
+	flag.StringVar(&c.PrometheusCAFile, "prometheus-ca-file", env("WEBCONSOLE_PROMETHEUS_CA_FILE", ""), "CA certificate of Prometheus (PEM)")
 	flag.DurationVar(&c.SessionTTL, "session-ttl", 12*time.Hour, "maximum session lifetime")
 	flag.DurationVar(&c.IdleTimeout, "idle-timeout", 2*time.Hour, "end the session after inactivity")
 	flag.Parse()
