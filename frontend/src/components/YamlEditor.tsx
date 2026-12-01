@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { basicSetup, EditorView } from 'codemirror'
 import { yaml } from '@codemirror/lang-yaml'
-import { oneDark } from '@codemirror/theme-one-dark'
+import { consoleTheme } from '../yamlTheme'
 
 /** Uncontrolled editor: change the key to replace the content. */
 export default function YamlEditor({ initial, onChange }: { initial: string; onChange: (text: string) => void }) {
@@ -16,7 +16,7 @@ export default function YamlEditor({ initial, onChange }: { initial: string; onC
       extensions: [
         basicSetup,
         yaml(),
-        oneDark,
+        consoleTheme,
         EditorView.lineWrapping,
         EditorView.updateListener.of((u) => { if (u.docChanged) change.current(u.state.doc.toString()) }),
       ],

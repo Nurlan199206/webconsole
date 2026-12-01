@@ -1,3 +1,4 @@
+import { scalarKind } from './yamlTheme'
 import { mergeOrder, moveColumn } from './components/columnPrefs'
 import { describe, expect, it } from 'vitest'
 import { age, formatCpu, formatMemory, labelSelector, listPath, parseQuantity, podStatus, usageByName } from './k8s'
@@ -78,5 +79,13 @@ describe('column order', () => {
   it('keeps the stored order and places unknown columns after their neighbor', () => {
     expect(mergeOrder([], titles)).toEqual(titles)
     expect(mergeOrder(['Age', 'Name', 'Status'], ['Name', 'Project', 'Status', 'Age'])).toEqual(['Age', 'Name', 'Project', 'Status'])
+  })
+})
+
+describe('YAML value colors', () => {
+  it('tells numbers and keywords from strings', () => {
+    expect(['3', '-1.5', '1e6', '0x1F'].map(scalarKind)).toEqual(['number', 'number', 'number', 'number'])
+    expect(['true', 'False', 'null', '~'].map(scalarKind)).toEqual(['keyword', 'keyword', 'keyword', 'keyword'])
+    expect(['nginx', '100m', '10.42.0.1', 'v1', 'trueish'].map(scalarKind)).toEqual(['string', 'string', 'string', 'string', 'string'])
   })
 })

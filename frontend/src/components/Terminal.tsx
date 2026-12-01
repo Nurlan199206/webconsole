@@ -20,7 +20,7 @@ export default function Terminal({ pod }: { pod: K8sObject }) {
 
   useEffect(() => {
     setClosed(false)
-    const term = new XTerm({ cursorBlink: true, fontSize: 13, convertEol: false })
+    const term = new XTerm({ cursorBlink: true, fontSize: 14, convertEol: false })
     const fit = new FitAddon()
     term.loadAddon(fit)
     term.open(host.current!)
