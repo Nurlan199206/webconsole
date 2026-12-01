@@ -63,7 +63,7 @@ export default function Layout() {
       <div className="layout">
         <header className="masthead">
           <button className="btn-icon" aria-label="Menu" onClick={() => setNavOpen(!navOpen)}>☰</button>
-          <div className="brand"><Logo /> WebConsole <small>{me.clusterName}</small></div>
+          <div className="brand"><Logo /> WebConsole</div>
           <div className="spacer" />
           <ButtonColor />
           <ThemeToggle />

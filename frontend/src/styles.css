@@ -74,10 +74,11 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .layout { display: grid; grid-template: 56px 1fr / auto 1fr; height: 100vh; }
 .masthead { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: var(--masthead); color: #fff; border-top: 3px solid #326ce5; }
 .masthead .btn { background: transparent; color: #fff; border-color: transparent; }
+/* the account button is highlighted like the active item of the sidebar */
+.masthead > .btn:hover:not(:disabled), .masthead > .menu-toggle[aria-expanded=true] { --accent: var(--button, #326ce5); background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: color-mix(in srgb, var(--accent) 65%, #fff); }
 .brand { font-size: 18px; font-weight: 600; }
 /* On the dark background the blue emblem gets a thin light outline. */
 .logo { filter: drop-shadow(0 0 1px rgba(255,255,255,.7)); }
-.brand small { font-weight: 300; opacity: .7; margin-left: 6px; }
 .logo { width: 1.5em; height: 1.5em; vertical-align: -0.38em; }
 .spacer { flex: 1; }
 
@@ -121,6 +122,20 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .table th, .table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
 .table th { white-space: nowrap; font-weight: 600; }
 .table th button { background: none; border: 0; padding: 0; font-weight: 600; cursor: pointer; }
+.table th[draggable=true] { cursor: grab; user-select: none; }
+.table th { position: relative; }
+.col-resize { position: absolute; top: 0; bottom: 0; right: 0; width: 9px; cursor: col-resize; touch-action: none; }
+.col-resize::after { content: ''; position: absolute; top: 8px; bottom: 8px; right: 0; width: 2px; background: var(--border); }
+.col-resize:hover::after, .col-resize.active::after { top: 0; bottom: 0; background: var(--button, #2b9af3); }
+/* Resized columns keep their width: longer content is cut with an ellipsis. */
+.table-fixed { table-layout: fixed; }
+.table-fixed th, .table-fixed td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-fixed .res-link { display: inline; }
+.table-fixed .res-link .badge { margin-right: 6px; }
+.table-fixed td.menu-cell { overflow: visible; text-align: right; }
+.table-fixed td:last-child { width: auto; }
+.table th.drop-before { box-shadow: inset 3px 0 0 var(--button, #2b9af3); }
+.table th.drop-after { box-shadow: inset -3px 0 0 var(--button, #2b9af3); }
 .table tbody tr:hover { background: var(--hover); }
 .table td:last-child { width: 1%; white-space: nowrap; }
 .table .wrap, .wrap { white-space: normal; overflow-wrap: anywhere; }
@@ -152,9 +167,14 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .stat-title { font-weight: 600; }
 .stat-value { font-size: 32px; margin: 4px 0 8px; }
 .stat-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+/* The Overview follows the chosen color. Without a choice these are invalid and the
+   fallbacks apply. Text is mixed with the theme's to stay readable. */
+.overview { --accent-text: color-mix(in srgb, var(--button) 70%, var(--text)); --meter-track: color-mix(in srgb, var(--button) 22%, var(--surface)); }
+.overview h1, .overview h2, .overview .stat-value { color: var(--accent-text, var(--text)); }
+.overview a.stat-title { color: var(--accent-text, var(--link, var(--primary))); }
 .meter { margin-bottom: 14px; }
-.meter-track { height: 10px; background: var(--track); border-radius: 4px; overflow: hidden; }
-.meter-fill { height: 100%; background: #2a78d6; border-radius: 0 4px 4px 0; }
+.meter-track { height: 10px; background: var(--meter-track, var(--track)); border-radius: 4px; overflow: hidden; }
+.meter-fill { height: 100%; background: var(--button, #2a78d6); border-radius: 0 4px 4px 0; }
 
 .alert { padding: 10px 14px; margin: 10px 0; border-left: 4px solid #2b9af3; background: var(--info-bg); overflow-wrap: anywhere; }
 .alert-error { border-left-color: var(--danger); background: var(--error-bg); }
@@ -183,7 +203,19 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 
 .editor { border: 1px solid var(--border); }
 .editor .cm-editor { height: calc(100vh - 360px); min-height: 360px; font-size: 13px; }
-.logs { margin: 0; height: calc(100vh - 340px); min-height: 320px; overflow: auto; background: var(--masthead); color: #f0f0f0; padding: 12px; }
+.logs { margin: 0; flex: 1; min-height: 0; overflow: auto; background: var(--log-bg); padding: 12px 0; counter-reset: log-line; font-size: 14px; }
+/* Numbers are drawn by CSS, so that copied text does not contain them. They stay
+   in place when long lines are scrolled sideways. */
+.log-line { display: flex; width: max-content; min-width: 100%; counter-increment: log-line; }
+.log-line::before { content: counter(log-line); position: sticky; left: 0; flex: none; box-sizing: content-box; width: calc(var(--log-digits) * 1ch); padding: 0 12px; margin-right: 12px; text-align: right; user-select: none; background: var(--log-bg); border-right: 1px solid color-mix(in srgb, currentColor 25%, transparent); opacity: 1; }
+.log-line > span { min-width: 0; min-height: 1lh; padding-right: 12px; }
+.logs-wrap .log-line { width: auto; }
+/* The box has the height, so the bar takes its room from the log and stays on screen. */
+.logs-box { display: flex; flex-direction: column; height: calc(100vh - 340px); min-height: 320px; }
+/* a bar under the log, as wide as the window */
+.logs-resume { flex: none; width: 100%; border-radius: 0; padding: 9px; }
+.log-color { display: inline-flex; align-items: center; gap: 6px; }
+.log-color input[type=color] { width: 32px; height: 26px; padding: 2px; cursor: pointer; }
 .logs-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .terminal { height: calc(100vh - 340px); min-height: 320px; background: #000; padding: 8px; overflow: hidden; }
 .terminal > div { height: 100%; }
@@ -192,11 +224,14 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .login-box { width: min(460px, 100%); }
 .login-brand { color: #fff; font-size: 26px; font-weight: 600; margin-bottom: 20px; text-align: center; }
 input:not([type=checkbox]) { min-width: 0; }
-.login-card { background: var(--surface); border-top: 4px solid #326ce5; padding: 0 32px 24px; }
+.login-card { background: var(--surface); border-top: 4px solid var(--button, #326ce5); padding: 0 32px 24px; }
+/* The notice follows the chosen color; errors stay red. */
+.login-card .alert:not(.alert-error) { border-left-color: var(--button, #2b9af3); background: var(--notice-bg, var(--info-bg)); }
+.login-card { --notice-bg: color-mix(in srgb, var(--button) 14%, var(--surface)); }
 .login-card form { display: flex; flex-direction: column; gap: 10px; margin: 20px 0 0; }
 .login-tabs { display: flex; margin: 0 -32px; border-bottom: 1px solid var(--border); }
 .login-tabs button { flex: 1; padding: 14px; background: var(--subtle); border: 0; border-bottom: 3px solid transparent; border-radius: 0; cursor: pointer; color: var(--muted); }
-.login-tabs button[aria-selected=true] { background: var(--surface); border-bottom-color: #326ce5; color: var(--text); font-weight: 600; }
+.login-tabs button[aria-selected=true] { background: var(--surface); border-bottom-color: var(--button, #326ce5); color: var(--text); font-weight: 600; }
 .login-card input:not([type=checkbox]), .login-card textarea { border-radius: 0; }
 .theme-toggle { display: inline-flex; align-items: center; padding: 7px; }
 .login-theme { position: absolute; top: 16px; right: 16px; color: #fff; }
@@ -214,7 +249,7 @@ input:not([type=checkbox]) { min-width: 0; }
 .card.expanded { position: fixed; inset: 0; z-index: 15; margin: 0; display: flex; flex-direction: column; padding: 12px; }
 /* .toolbar:last-child must not add a top margin here */
 .card.expanded > .toolbar { margin: 0 0 12px; }
-.card.expanded > .logs, .card.expanded > .terminal { flex: 1; height: auto; min-height: 0; }
+.card.expanded > .logs-box, .card.expanded > .terminal { flex: 1; height: auto; min-height: 0; }
 .modal input[type=checkbox] { display: inline-block; width: auto; margin: 0; }
 .modal form > .field, .modal fieldset .field { margin-top: 12px; }
 .modal .field input, .modal .field select, .modal .field textarea { display: block; width: 100%; margin: 0; }
@@ -228,6 +263,9 @@ input:not([type=checkbox]) { min-width: 0; }
 .modal .pairs input, .modal .pairs textarea { width: 100%; margin: 0; resize: vertical; min-width: 0; }
 .env-rows { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(180px, 2fr) auto; gap: 8px; align-items: center; margin-bottom: 12px; max-width: 900px; }
 .env-rows input { width: 100%; min-width: 0; }
+.env-readonly { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: stretch; max-width: 1400px; }
+/* Looks like an input, but a long value wraps and stays visible as a whole. */
+.env-box { padding: 6px 8px; border: 1px solid var(--border); border-bottom-color: var(--input-border); background: var(--input-bg); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1lh; }
 .env-from { margin: 12px 0 0; padding-left: 18px; }
 .btn-login { border: 0; border-radius: 0; box-shadow: none; padding: 10px; }
 .settings { max-width: 760px; margin-bottom: 16px; }

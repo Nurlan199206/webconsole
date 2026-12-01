@@ -70,11 +70,12 @@ export interface MenuItem {
 
 export function Menu({ items, label = '⋮' }: { items: MenuItem[]; label?: string }) {
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!pos) return
     const close = () => setPos(null)
-    // a long menu scrolls by itself and must stay open then
-    const scrolled = (e: Event) => { if (!(e.target instanceof Element && e.target.closest('.menu'))) close() }
+    // Only scrolling that moves the button closes the menu: the logs and a long menu scroll by themselves.
+    const scrolled = (e: Event) => { if (e.target instanceof Node && e.target.contains(toggle.current)) close() }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     window.addEventListener('click', close)
     window.addEventListener('resize', close)
@@ -90,6 +91,7 @@ export function Menu({ items, label = '⋮' }: { items: MenuItem[]; label?: stri
   return (
     <>
       <button
+        ref={toggle}
         className={label === '⋮' ? 'btn-icon' : 'btn menu-toggle'}
         aria-label={label === '⋮' ? 'Actions' : undefined}
         aria-expanded={!!pos}

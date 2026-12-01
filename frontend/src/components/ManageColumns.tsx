@@ -12,17 +12,19 @@ export interface ColumnChoice {
 export default function ManageColumns({ choices, prefs, onSave, onClose }: {
   choices: ColumnChoice[]
   prefs: ColumnPrefs
-  onSave: (prefs: ColumnPrefs) => void
+  /** restored: the default order and widths are wanted too */
+  onSave: (prefs: ColumnPrefs, restored: boolean) => void
   onClose: () => void
 }) {
   const [draft, setDraft] = useState(prefs)
+  const [restored, setRestored] = useState(false)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     // Store only what differs from the defaults. Entries of columns that are
     // not on screen now (e.g. Project inside one project) are kept.
     const next = { ...draft }
     for (const c of choices) if (next[c.title] === c.byDefault) delete next[c.title]
-    onSave(next)
+    onSave(next, restored)
     onClose()
   }
   const group = (title: string, items: ColumnChoice[]) => items.length > 0 && (
@@ -44,12 +46,12 @@ export default function ManageColumns({ choices, prefs, onSave, onClose }: {
   return (
     <Modal title="Manage columns" onClose={onClose}>
       <form onSubmit={submit}>
-        <p className="muted">Selected columns will appear in the table.</p>
+        <p className="muted">Selected columns will appear in the table. Drag a column header to move it, or its right edge to resize it.</p>
         <div className="column-groups">
           {group('Default columns', choices.filter((c) => c.byDefault))}
           {group('Additional columns', choices.filter((c) => !c.byDefault))}
         </div>
-        <button type="button" className="btn-link" onClick={() => setDraft({})}>Restore default columns</button>
+        <button type="button" className="btn-link" onClick={() => { setDraft({}); setRestored(true) }}>Restore default columns</button>
         <div className="modal-actions">
           <button type="submit" className="btn btn-primary">Save</button>
           <button type="button" className="btn" onClick={onClose}>Cancel</button>

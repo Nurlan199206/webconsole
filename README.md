@@ -6,18 +6,24 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 
 - Sign-in with an API token or an LDAP account; LDAP is configured in the UI.
 - Live CPU and memory of pods, containers and nodes (needs metrics-server).
-- Selectable color of buttons and menu highlights, remembered in the browser.
+- Selectable color of buttons, menu highlights, the Overview and the login page, remembered in the browser.
 - Light and dark theme, following the system preference until chosen.
 - Deployment actions as in the OpenShift console (autoscaler, disruption budget, storage, update strategy,
   resource limits, health checks, labels, annotations) and ReplicaSets and Environment tabs.
-- Column management in every list (like the OpenShift console), remembered in the browser.
+- Pod environment variables (read only).
+- Column management in every list (like the OpenShift console): show, hide, drag headers to reorder, drag their edges to resize;
+  remembered in the browser.
 - Overview: version, nodes, pods, CPU/memory requests and usage, warnings.
 - Projects (namespaces), workloads, networking, storage, configuration, nodes, RBAC, CRDs and their objects.
 - View and edit YAML, create from YAML (multiple documents), delete.
 - Scale, restart, cordon/uncordon, suspend and manually run CronJobs.
-- Pod logs (follow, previous) and a terminal in the container.
+- Pod logs with line numbers and a "Resume stream" button (follow, previous; white on black, both colors can be changed) and a terminal in the container.
 
 Lists are refreshed by polling (every 5 s, less often when slow), not by watch.
+JSON replies are gzipped. The log view keeps the last 10 000 lines.
+
+With several users prefer HTTPS: browsers then use HTTP/2, while plain HTTP allows only six connections per
+address, which several tabs with followed logs can exhaust.
 
 ## Compatibility
 

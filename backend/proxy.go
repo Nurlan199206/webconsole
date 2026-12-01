@@ -73,6 +73,9 @@ func (s *server) newProxy(rt http.RoundTripper) *httputil.ReverseProxy {
 			h.Set("X-Content-Type-Options", "nosniff")
 			h.Set("Content-Security-Policy", "sandbox; default-src 'none'")
 			h.Set("Cache-Control", "no-store")
+			if compressible(resp) {
+				compress(resp)
+			}
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {

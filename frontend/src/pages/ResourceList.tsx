@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useActions } from '../components/actions'
-import { isVisible, loadPrefs, savePrefs } from '../components/columnPrefs'
+import { isVisible, loadOrder, loadPrefs, loadWidths, mergeOrder, moveColumn, saveOrder, savePrefs, saveWidths } from '../components/columnPrefs'
 import ManageColumns from '../components/ManageColumns'
 import { ErrorAlert, Loading, Menu } from '../components/common'
 import { Table, type Column } from '../components/Table'
@@ -33,7 +33,11 @@ function List({ def }: { def: ResourceDef }) {
   const actions = useActions(def, reload)
   const usage = useUsage(def.key, ns)
   const [prefs, setPrefs] = useState(() => loadPrefs(def.key))
+  const [order, setOrder] = useState(() => loadOrder(def.key))
+  const [widths, setWidths] = useState(() => loadWidths(def.key))
   const [managing, setManaging] = useState(false)
+  const changeWidths = (next: Record<string, number>) => { setWidths(next); saveWidths(def.key, next) }
+  const changeOrder = (next: string[]) => { setOrder(next); saveOrder(def.key, next) }
 
   const items = (data?.items ?? []).filter((o) => {
     const hay = def.key === 'events' ? `${o.involvedObject?.name} ${o.reason} ${o.message}` : o.metadata.name
@@ -48,7 +52,10 @@ function List({ def }: { def: ResourceDef }) {
   const all = ageAt < 0 ? [...defaults, ...additional] : [...defaults.slice(0, ageAt), ...additional, ...defaults.slice(ageAt)]
   const fixed = def.key === 'events' ? 'Object' : 'Name'
   const choices = all.map((c) => ({ title: c.title, byDefault: !additional.includes(c), fixed: c.title === fixed }))
-  const columns: Column<K8sObject>[] = all.filter((c, i) => choices[i].fixed || isVisible(prefs, c.title, choices[i].byDefault))
+  const fullOrder = mergeOrder(order, all.map((c) => c.title))
+  const columns: Column<K8sObject>[] = all
+    .filter((c, i) => choices[i].fixed || isVisible(prefs, c.title, choices[i].byDefault))
+    .sort((a, b) => fullOrder.indexOf(a.title) - fullOrder.indexOf(b.title))
   if (def.key !== 'events') columns.push({ title: '', render: (o) => <Menu items={actions.items(o)} /> })
 
   const setParam = (key: string, value: string) => {
@@ -81,9 +88,11 @@ function List({ def }: { def: ResourceDef }) {
         {actions.element}
         {managing && (
           <ManageColumns choices={choices} prefs={prefs} onClose={() => setManaging(false)}
-            onSave={(next) => { setPrefs(next); savePrefs(def.key, next) }} />
+            onSave={(next, restored) => { setPrefs(next); savePrefs(def.key, next); if (restored) { changeOrder([]); changeWidths({}) } }} />
         )}
-        {loading ? <Loading /> : data && <Table columns={columns} rows={items} rowKey={(o) => o.metadata.uid ?? `${o.metadata.namespace}/${o.metadata.name}`} />}
+        {loading ? <Loading /> : data && <Table columns={columns} rows={items} rowKey={(o) => o.metadata.uid ?? `${o.metadata.namespace}/${o.metadata.name}`}
+          onMove={(from, to) => changeOrder(moveColumn(fullOrder, from, to))}
+          widths={widths} onResize={(next) => changeWidths({ ...widths, ...next })} />}
       </div>
     </>
   )

@@ -51,6 +51,12 @@ func newServer(cfg Config) (*server, error) {
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSClientConfig = tlsCfg
+	// All users share these connections. The default keeps only 2 idle ones
+	// (HTTP/1.1), and a silently dead HTTP/2 connection would stall everybody
+	// until TCP gives up: ping it when it goes quiet.
+	transport.MaxIdleConns = 100
+	transport.MaxIdleConnsPerHost = 100
+	transport.HTTP2 = &http.HTTP2Config{SendPingTimeout: 30 * time.Second, PingTimeout: 15 * time.Second}
 
 	static, err := fs.Sub(webFS, "web/dist")
 	if err != nil {

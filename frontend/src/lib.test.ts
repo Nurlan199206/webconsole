@@ -1,3 +1,4 @@
+import { mergeOrder, moveColumn } from './components/columnPrefs'
 import { describe, expect, it } from 'vitest'
 import { age, formatCpu, formatMemory, labelSelector, listPath, parseQuantity, podStatus, usageByName } from './k8s'
 import { textOn } from './buttonColor'
@@ -64,5 +65,18 @@ describe('button color', () => {
   it('picks readable text', () => {
     expect([textOn('#f4b400'), textOn('#ffffff'), textOn('#1f6fd0'), textOn('#000000')])
       .toEqual(['#000000', '#000000', '#ffffff', '#ffffff'])
+  })
+})
+
+describe('column order', () => {
+  const titles = ['Name', 'Status', 'Age']
+  it('moves a column to the place of the target', () => {
+    expect(moveColumn(titles, 'Name', 'Age')).toEqual(['Status', 'Age', 'Name'])
+    expect(moveColumn(titles, 'Age', 'Name')).toEqual(['Age', 'Name', 'Status'])
+    expect(moveColumn(titles, 'Age', '')).toEqual(titles)
+  })
+  it('keeps the stored order and places unknown columns after their neighbor', () => {
+    expect(mergeOrder([], titles)).toEqual(titles)
+    expect(mergeOrder(['Age', 'Name', 'Status'], ['Name', 'Project', 'Status', 'Age'])).toEqual(['Age', 'Name', 'Project', 'Status'])
   })
 })

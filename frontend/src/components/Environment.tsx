@@ -6,9 +6,55 @@ import { ErrorAlert } from './common'
 
 interface Target { list: 'containers' | 'initContainers'; index: number; name: string; env?: EnvVar[]; envFrom?: any[] }
 
-const targets = (obj: K8sObject): Target[] =>
+const targets = (podSpec: any): Target[] =>
   (['containers', 'initContainers'] as const).flatMap((list) =>
-    (obj.spec?.template?.spec?.[list] ?? []).map((c: any, index: number) => ({ list, index, name: c.name, env: c.env, envFrom: c.envFrom })))
+    (podSpec?.[list] ?? []).map((c: any, index: number) => ({ list, index, name: c.name, env: c.env, envFrom: c.envFrom })))
+
+const envFromSource = (f: any) =>
+  `All keys from ${f.configMapRef ? `ConfigMap ${f.configMapRef.name}` : `Secret ${f.secretRef?.name}`}${f.prefix ? ` with prefix ${f.prefix}` : ''}`
+
+function EnvFrom({ items }: { items?: any[] }) {
+  if (!items) return null
+  return <ul className="env-from muted">{items.map((f, i) => <li key={i}>{envFromSource(f)}</li>)}</ul>
+}
+
+/** Read only: Kubernetes does not allow changing the variables of an existing pod. */
+export function PodEnvironment({ pod }: { pod: K8sObject }) {
+  const [selected, setSelected] = useState(0)
+  const all = targets(pod.spec)
+  const target = all[selected] ?? all[0]
+  const rows = target.env ?? []
+  return (
+    <div className="card">
+      <ContainerSelect all={all} selected={selected} onChange={setSelected} />
+      {!rows.length && <p className="muted">No environment variables.</p>}
+      {rows.length > 0 && (
+        <div className="env-rows env-readonly">
+          <b>Name</b><b>Value</b>
+          {rows.map((r, i) => (
+            <div className="pair" key={i}>
+              <div className="env-box">{r.name}</div>
+              <div className={`env-box ${r.valueFrom ? 'muted' : ''}`}>{r.valueFrom ? envSource(r.valueFrom) : r.value}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <EnvFrom items={target.envFrom} />
+    </div>
+  )
+}
+
+function ContainerSelect({ all, selected, onChange }: { all: Target[]; selected: number; onChange: (i: number) => void }) {
+  return (
+    <div className="toolbar">
+      <label>Container:{' '}
+        <select value={selected} onChange={(e) => onChange(Number(e.target.value))}>
+          {all.map((t, i) => <option key={`${t.list}-${t.name}`} value={i}>{t.name}{t.list === 'initContainers' ? ' (init)' : ''}</option>)}
+        </select>
+      </label>
+    </div>
+  )
+}
 
 /** Environment variables of a workload's containers. */
 export default function Environment({ path, initial }: { path: string; initial: K8sObject }) {
@@ -16,19 +62,13 @@ export default function Environment({ path, initial }: { path: string; initial: 
   const [obj, setObj] = useState(initial)
   const [selected, setSelected] = useState(0)
   const [version, setVersion] = useState(0)
-  const all = targets(obj)
+  const all = targets(obj.spec?.template?.spec)
   const target = all[selected] ?? all[0]
   const load = (next: K8sObject) => { setObj(next); setVersion((v) => v + 1) }
 
   return (
     <div className="card">
-      <div className="toolbar">
-        <label>Container:{' '}
-          <select value={selected} onChange={(e) => setSelected(Number(e.target.value))}>
-            {all.map((t, i) => <option key={`${t.list}-${t.name}`} value={i}>{t.name}{t.list === 'initContainers' ? ' (init)' : ''}</option>)}
-          </select>
-        </label>
-      </div>
+      <ContainerSelect all={all} selected={selected} onChange={setSelected} />
       <Editor key={`${selected}-${version}`} path={path} target={target} onLoad={load} />
     </div>
   )
@@ -75,13 +115,7 @@ function Editor({ path, target, onLoad }: { path: string; target: Target; onLoad
         </div>
       )}
       <button type="button" className="btn-link" onClick={() => update([...rows, { name: '', value: '' }])}>+ Add variable</button>
-      {target.envFrom && (
-        <ul className="env-from muted">
-          {target.envFrom.map((f, i) => (
-            <li key={i}>All keys from {f.configMapRef ? `ConfigMap ${f.configMapRef.name}` : `Secret ${f.secretRef?.name}`}{f.prefix && ` with prefix ${f.prefix}`}</li>
-          ))}
-        </ul>
-      )}
+      <EnvFrom items={target.envFrom} />
       <ErrorAlert error={error} />
       {saved && <div className="alert alert-ok">Saved. Pods are being updated.</div>}
       <div className="toolbar">

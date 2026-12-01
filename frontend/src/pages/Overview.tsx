@@ -73,7 +73,7 @@ export default function Overview() {
   const warnings = [...(events.data?.items ?? [])].sort((a, b) => eventTime(b).localeCompare(eventTime(a))).slice(0, 15)
 
   return (
-    <>
+    <div className="overview">
       <div className="page-head"><h1>Overview</h1></div>
       <div className="card">
         <h2>Cluster</h2>
@@ -114,6 +114,6 @@ export default function Overview() {
         <ErrorAlert error={events.error} />
         {events.data && <Table rows={warnings} rowKey={(o) => o.metadata.uid!} columns={columnsFor(byKey('events')!, !ns)} empty="No warnings" />}
       </div>
-    </>
+    </div>
   )
 }

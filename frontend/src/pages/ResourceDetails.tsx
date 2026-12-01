@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { k8s, replace } from '../api'
 import { useActions } from '../components/actions'
 import { Badge, ErrorAlert, Labels, Loading, Menu, ResourceLink, Status } from '../components/common'
-import Environment from '../components/Environment'
+import Environment, { PodEnvironment } from '../components/Environment'
 import Logs from '../components/Logs'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
@@ -39,8 +39,9 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
     ...(def.key === 'deployments' ? [['replicasets', 'ReplicaSets']] : []),
     ...(hasPods ? [['pods', 'Pods']] : []),
     ...(def.key === 'deployments' ? [['environment', 'Environment']] : []),
-    ...(def.key === 'pods' ? [['logs', 'Logs'], ['terminal', 'Terminal']] : []),
+    ...(def.key === 'pods' ? [['environment', 'Environment'], ['logs', 'Logs']] : []),
     ['events', 'Events'],
+    ...(def.key === 'pods' ? [['terminal', 'Terminal']] : []),
   ]
   const tab = params.get('tab') ?? 'details'
   const status = obj && (def.key === 'pods' ? podStatus(obj) : def.key === 'nodes' ? nodeStatus(obj) : obj.status?.phase)
@@ -66,6 +67,7 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
           {tab === 'replicasets' && def.key === 'deployments' && <ReplicaSetsTab obj={obj} />}
           {tab === 'pods' && hasPods && <PodsTab def={def} obj={obj} />}
           {tab === 'environment' && def.key === 'deployments' && <Environment path={path} initial={obj} />}
+          {tab === 'environment' && def.key === 'pods' && <PodEnvironment pod={obj} />}
           {tab === 'logs' && def.key === 'pods' && <Logs pod={obj} />}
           {tab === 'terminal' && def.key === 'pods' && <Terminal pod={obj} />}
           {tab === 'events' && <EventsTab def={def} obj={obj} />}
