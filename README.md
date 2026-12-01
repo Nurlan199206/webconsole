@@ -83,6 +83,11 @@ kubectl -n webconsole port-forward svc/webconsole 9000:9000
 Over a network use HTTPS only (Ingress with TLS and `WEBCONSOLE_SECURE_COOKIE=true`, or `-tls-cert`/`-tls-key`).
 An Ingress must pass the original `Host` header and support WebSocket.
 
+### Behind nginx
+
+See [`nginx/webconsole.conf`](nginx/webconsole.conf): TLS, WebSocket and unbuffered logs. The console must be
+served from the root of a (sub)domain; a sub-URL is not supported.
+
 ## LDAP
 
 Kubernetes cannot check LDAP passwords itself. The console verifies them against the directory and then calls the API
@@ -147,4 +152,5 @@ The Kubernetes logo is a trademark of The Linux Foundation.
 backend/   Go: sessions, LDAP, API proxy, SPA hosting
 frontend/  React + TypeScript + Vite
 deploy/    Kubernetes manifests and test LDAP data
+nginx/     example reverse proxy configuration
 ```
