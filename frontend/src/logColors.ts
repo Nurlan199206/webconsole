@@ -1,22 +1,24 @@
 const STORAGE = 'webconsole.logColors'
 
-export interface LogColors { background: string; text: string }
+export interface LogColors { name: string; background: string; text: string }
 
-export const defaultLogColors: LogColors = { background: '#000000', text: '#ffffff' }
-
-const color = (value: unknown, fallback: string) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback)
+/** Background and text pairs of the log view; the first one is the default. */
+export const logPalettes: LogColors[] = [
+  { name: 'White on black', background: '#000000', text: '#ffffff' },
+  { name: 'Black on white', background: '#ffffff', text: '#000000' },
+  { name: 'Green on black', background: '#000000', text: '#4af626' },
+  { name: 'Amber on black', background: '#000000', text: '#ffb000' },
+  { name: 'Light on navy', background: '#0d1b2a', text: '#e0e1dd' },
+  { name: 'Dark on cream', background: '#fdf6e3', text: '#3c3836' },
+]
 
 export function loadLogColors(): LogColors {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE) ?? '{}')
-    return { background: color(value?.background, defaultLogColors.background), text: color(value?.text, defaultLogColors.text) }
-  } catch { return defaultLogColors }
+    const name = localStorage.getItem(STORAGE)
+    return logPalettes.find((p) => p.name === name) ?? logPalettes[0]
+  } catch { return logPalettes[0] }
 }
 
-/** null restores the default colors. */
-export function saveLogColors(colors: LogColors | null) {
-  try {
-    if (colors) localStorage.setItem(STORAGE, JSON.stringify(colors))
-    else localStorage.removeItem(STORAGE)
-  } catch { /* private mode */ }
+export function saveLogColors(colors: LogColors) {
+  try { localStorage.setItem(STORAGE, colors.name) } catch { /* private mode */ }
 }

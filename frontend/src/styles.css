@@ -203,7 +203,7 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 
 .editor { border: 1px solid var(--border); }
 .editor .cm-editor { height: calc(100vh - 360px); min-height: 360px; font-size: 13px; }
-.logs { margin: 0; flex: 1; min-height: 0; overflow: auto; background: var(--log-bg); padding: 12px 0; counter-reset: log-line; font-size: 14px; }
+.logs { margin: 0; flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--border); background: var(--log-bg); padding: 12px 0; counter-reset: log-line; font-size: 14px; }
 /* Numbers are drawn by CSS, so that copied text does not contain them. They stay
    in place when long lines are scrolled sideways. */
 .log-line { display: flex; width: max-content; min-width: 100%; counter-increment: log-line; }
@@ -214,8 +214,9 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .logs-box { display: flex; flex-direction: column; height: calc(100vh - 340px); min-height: 320px; }
 /* a bar under the log, as wide as the window */
 .logs-resume { flex: none; width: 100%; border-radius: 0; padding: 9px; }
-.log-color { display: inline-flex; align-items: center; gap: 6px; }
-.log-color input[type=color] { width: 32px; height: 26px; padding: 2px; cursor: pointer; }
+.log-palettes { display: inline-flex; gap: 6px; }
+.log-palette { width: 32px; height: 28px; padding: 0; border: 1px solid var(--input-border); border-radius: 4px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.log-palette[aria-pressed=true] { outline: 2px solid var(--button, #2b9af3); outline-offset: 2px; }
 .logs-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .terminal { height: calc(100vh - 340px); min-height: 320px; background: #000; padding: 8px; overflow: hidden; }
 .terminal > div { height: 100%; }

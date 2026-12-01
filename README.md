@@ -17,7 +17,7 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Projects (namespaces), workloads, networking, storage, configuration, nodes, RBAC, CRDs and their objects.
 - View and edit YAML, create from YAML (multiple documents), delete.
 - Scale, restart, cordon/uncordon, suspend and manually run CronJobs.
-- Pod logs with line numbers and a "Resume stream" button (follow, previous; white on black, both colors can be changed) and a terminal in the container.
+- Pod logs with line numbers and a "Resume stream" button (follow, previous; white on black, six color pairs to choose from) and a terminal in the container.
 
 Lists are refreshed by polling (every 5 s, less often when slow), not by watch.
 JSON replies are gzipped. The log view keeps the last 10 000 lines.

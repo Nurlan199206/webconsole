@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { k8sRaw } from '../api'
 import type { K8sObject } from '../k8s'
-import { defaultLogColors, loadLogColors, saveLogColors, type LogColors } from '../logColors'
+import { loadLogColors, logPalettes, saveLogColors, type LogColors } from '../logColors'
 import { ErrorAlert } from './common'
 import { containerNames } from './containers'
 import { useExpand } from './useExpand'
@@ -28,8 +28,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const [scrolledUp, setScrolledUp] = useState(false)
   const expand = useExpand(true)
   const [colors, setColors] = useState(loadLogColors)
-  const changeColors = (next: LogColors | null) => { setColors(next ?? defaultLogColors); saveLogColors(next) }
-  const defaultColors = colors.background === defaultLogColors.background && colors.text === defaultLogColors.text
+  const changeColors = (next: LogColors) => { setColors(next); saveLogColors(next) }
   const { name, namespace } = pod.metadata
   // The final newline does not start another line.
   const lines = useMemo(() => (text ? text.replace(/\n$/, '').split('\n').slice(-MAX_LINES) : []), [text])
@@ -92,9 +91,12 @@ export default function Logs({ pod }: { pod: K8sObject }) {
         <label><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow</label>
         <label><input type="checkbox" checked={previous} onChange={(e) => setPrevious(e.target.checked)} /> Previous instance</label>
         <label><input type="checkbox" checked={wrap} onChange={(e) => setWrap(e.target.checked)} /> Wrap lines</label>
-        <label className="log-color"><input type="color" value={colors.background} onChange={(e) => changeColors({ ...colors, background: e.target.value })} /> Background</label>
-        <label className="log-color"><input type="color" value={colors.text} onChange={(e) => changeColors({ ...colors, text: e.target.value })} /> Text</label>
-        {!defaultColors && <button type="button" className="btn-link" onClick={() => changeColors(null)}>Reset colors</button>}
+        <div className="log-palettes" role="group" aria-label="Log colors">
+          {logPalettes.map((c) => (
+            <button key={c.name} type="button" className="log-palette" title={c.name} aria-label={c.name} aria-pressed={colors.name === c.name}
+              style={{ background: c.background, color: c.text }} onClick={() => changeColors(c)}>Aa</button>
+          ))}
+        </div>
         <span className="muted">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
         {ended && <span className="muted">End of stream</span>}
         <div className="toolbar-right">
