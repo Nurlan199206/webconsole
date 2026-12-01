@@ -14,6 +14,7 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Pod environment variables (read only).
 - Column management in every list (like the OpenShift console): show, hide, drag headers to reorder, drag their edges to resize;
   remembered in the browser.
+- OpenShift Routes in the Networking section.
 - Overview: version, nodes, pods, CPU/memory requests and usage, warnings.
 - Projects (namespaces), workloads, networking, storage, configuration, nodes, RBAC, CRDs and their objects.
 - View and edit YAML, create from YAML (multiple documents), delete.
@@ -45,7 +46,7 @@ console uses; they are expectations, not test results.
 | CPU and memory metrics | [metrics-server](https://github.com/kubernetes-sigs/metrics-server); without it the values show "—" |
 | LDAP sign-in | impersonation rights, see `deploy/ldap-impersonation.yaml` |
 | `kubectl create token` | Kubernetes and kubectl 1.24+ |
-| Distributions | tested on k3s only; kubeadm, RKE2, EKS, GKE, AKS and OpenShift are not tested. OpenShift-specific objects (Route, DeploymentConfig) have no dedicated pages |
+| Distributions | tested on k3s only; kubeadm, RKE2, EKS, GKE, AKS and OpenShift are not tested. of the OpenShift-specific objects only Route has a page (checked with a stand-in CRD, not on OpenShift); DeploymentConfig has none |
 | Browsers | tested in Chromium only; Chrome/Edge 111+, Firefox 113+ and Safari 16.4+ are expected to work |
 
 ## Quick start

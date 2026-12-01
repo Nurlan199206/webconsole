@@ -64,6 +64,17 @@ export function parseQuantity(q?: string | number): number {
   return Number(m[1]) * units[m[2]]
 }
 
+/** The address a Route is reachable at. */
+export const routeUrl = (r: K8sObject): string | undefined =>
+  r.spec?.host ? `${r.spec.tls ? 'https' : 'http'}://${r.spec.host}${r.spec.path ?? ''}` : undefined
+
+/** "Admitted" when a router has accepted the Route. */
+export function routeStatus(r: K8sObject): string {
+  const admitted = (r.status?.ingress ?? []).flatMap((i: any) => i.conditions ?? []).filter((c: any) => c.type === 'Admitted')
+  if (admitted.some((c: any) => c.status === 'True')) return 'Admitted'
+  return admitted.length ? 'Rejected' : 'Pending'
+}
+
 /** Pod status similar to the kubectl STATUS column. */
 export function podStatus(p: K8sObject): string {
   if (p.metadata.deletionTimestamp) return 'Terminating'

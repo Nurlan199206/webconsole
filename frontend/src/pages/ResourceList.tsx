@@ -84,7 +84,9 @@ function List({ def }: { def: ResourceDef }) {
           </button>
           <span className="muted">{data && `Total: ${items.length}`}</span>
         </div>
-        <ErrorAlert error={error} />
+        {def.key === 'routes' && (error as { status?: number } | undefined)?.status === 404
+          ? <div className="alert">This cluster has no Routes: the API route.openshift.io (OpenShift, or its CRD) is not installed.</div>
+          : <ErrorAlert error={error} />}
         {actions.element}
         {managing && (
           <ManageColumns choices={choices} prefs={prefs} onClose={() => setManaging(false)}

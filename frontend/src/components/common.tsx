@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { detailsUrl } from '../k8s'
 import { builtinByKind } from '../resourceDefs'
 
-const good = ['Running', 'Ready', 'Active', 'Bound', 'Succeeded', 'Completed', 'Available', 'Complete', 'True']
-const bad = /Error|Fail|BackOff|NotReady|Lost|Evicted|OOMKilled|Invalid|ErrImage|False/
+const good = ['Admitted', 'Running', 'Ready', 'Active', 'Bound', 'Succeeded', 'Completed', 'Available', 'Complete', 'True']
+const bad = /Rejected|Error|Fail|BackOff|NotReady|Lost|Evicted|OOMKilled|Invalid|ErrImage|False/
 const busy = /Pending|Creating|Terminating|Init|Progressing|Released|Updating/
 
 /** Status is shown by icon and label, never by color alone. */

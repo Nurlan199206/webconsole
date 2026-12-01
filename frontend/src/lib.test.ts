@@ -1,3 +1,4 @@
+import { routeStatus, routeUrl } from './k8s'
 import { scalarKind } from './yamlTheme'
 import { mergeOrder, moveColumn } from './components/columnPrefs'
 import { describe, expect, it } from 'vitest'
@@ -87,5 +88,20 @@ describe('YAML value colors', () => {
     expect(['3', '-1.5', '1e6', '0x1F'].map(scalarKind)).toEqual(['number', 'number', 'number', 'number'])
     expect(['true', 'False', 'null', '~'].map(scalarKind)).toEqual(['keyword', 'keyword', 'keyword', 'keyword'])
     expect(['nginx', '100m', '10.42.0.1', 'v1', 'trueish'].map(scalarKind)).toEqual(['string', 'string', 'string', 'string', 'string'])
+  })
+})
+
+describe('routes', () => {
+  const route = (spec: object, status?: object) => ({ metadata: { name: 'r' }, spec, status })
+  it('builds the address', () => {
+    expect(routeUrl(route({ host: 'a.example.com' }))).toBe('http://a.example.com')
+    expect(routeUrl(route({ host: 'a.example.com', path: '/api', tls: { termination: 'edge' } }))).toBe('https://a.example.com/api')
+    expect(routeUrl(route({}))).toBeUndefined()
+  })
+  it('reads the admission by the router', () => {
+    const admitted = (value: string) => ({ ingress: [{ conditions: [{ type: 'Admitted', status: value }] }] })
+    expect(routeStatus(route({}, admitted('True')))).toBe('Admitted')
+    expect(routeStatus(route({}, admitted('False')))).toBe('Rejected')
+    expect(routeStatus(route({}))).toBe('Pending')
   })
 })

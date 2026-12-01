@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Badge, Labels, ResourceLink, Status } from './components/common'
 import type { Column } from './components/Table'
 import type { Usage } from './hooks'
-import { age, detailsUrl, eventTime, formatCpu, formatMemory, nodeRoles, nodeStatus, parseQuantity, podStatus, restarts, usageKey, type K8sObject, type ResourceDef } from './k8s'
+import { age, detailsUrl, eventTime, formatCpu, formatMemory, nodeRoles, nodeStatus, parseQuantity, podStatus, restarts, routeStatus, routeUrl, usageKey, type K8sObject, type ResourceDef } from './k8s'
 
 type Col = Column<K8sObject>
 
@@ -76,6 +76,20 @@ const extra: Record<string, Col[]> = {
     text('Type', (o) => o.spec?.type),
     text('Cluster IP', (o) => o.spec?.clusterIP),
     text('Ports', (o) => list(o.spec?.ports?.map((p: any) => `${p.port}${p.nodePort ? `:${p.nodePort}` : ''}/${p.protocol}`))),
+  ],
+  routes: [
+    status(routeStatus),
+    {
+      title: 'Location',
+      sort: (o) => routeUrl(o) ?? '',
+      render: (o) => {
+        const url = routeUrl(o)
+        return url ? <a className="wrap" href={url} target="_blank" rel="noreferrer">{url}</a> : '—'
+      },
+    },
+    { title: 'Service', sort: (o) => o.spec?.to?.name ?? '', render: (o) => <ResourceLink kind="Service" name={o.spec?.to?.name} namespace={o.metadata.namespace} /> },
+    text('Target port', (o) => o.spec?.port?.targetPort),
+    text('TLS', (o) => o.spec?.tls?.termination),
   ],
   ingresses: [
     text('Class', (o) => o.spec?.ingressClassName),

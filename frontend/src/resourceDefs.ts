@@ -19,6 +19,7 @@ export const builtins: ResourceDef[] = [
   def('horizontalpodautoscalers', 'HorizontalPodAutoscaler', 'autoscaling', 'v2'),
   def('poddisruptionbudgets', 'PodDisruptionBudget', 'policy'),
   def('services', 'Service'),
+  def('routes', 'Route', 'route.openshift.io'),
   def('ingresses', 'Ingress', net),
   def('networkpolicies', 'NetworkPolicy', net),
   def('persistentvolumeclaims', 'PersistentVolumeClaim'),
@@ -47,7 +48,7 @@ export const navigation: { title: string; items: { key: string; title: string }[
     items: ['Pods', 'Deployments', 'StatefulSets', 'DaemonSets', 'ReplicaSets', 'Jobs', 'CronJobs', 'HorizontalPodAutoscalers', 'PodDisruptionBudgets']
       .map((title) => ({ key: title.toLowerCase(), title })),
   },
-  { title: 'Networking', items: ['Services', 'Ingresses', 'NetworkPolicies'].map((title) => ({ key: title.toLowerCase(), title })) },
+  { title: 'Networking', items: ['Services', 'Routes', 'Ingresses', 'NetworkPolicies'].map((title) => ({ key: title.toLowerCase(), title })) },
   { title: 'Storage', items: ['PersistentVolumeClaims', 'PersistentVolumes', 'StorageClasses'].map((title) => ({ key: title.toLowerCase(), title })) },
   { title: 'Configuration', items: ['ConfigMaps', 'Secrets', 'ResourceQuotas', 'LimitRanges'].map((title) => ({ key: title.toLowerCase(), title })) },
   { title: 'Compute', items: [{ key: 'nodes', title: 'Nodes' }] },
