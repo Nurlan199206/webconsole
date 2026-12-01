@@ -73,6 +73,9 @@ kubectl -n webconsole create token console-admin --duration=8h
 
 ## Deploying in the cluster
 
+The shortest way is `deploy/deployment.yaml` with `deploy/service.yaml`: token sign-in only, no volumes.
+The full installation, with LDAP and a persistent volume:
+
 ```bash
 docker build -t <registry>/webconsole:0.2.0 . && docker push <registry>/webconsole:0.2.0
 # set this image in deploy/webconsole.yaml

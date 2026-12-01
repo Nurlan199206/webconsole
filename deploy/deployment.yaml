@@ -1,0 +1,28 @@
+# Minimal installation with token sign-in:
+#   kubectl -n <namespace> apply -f deploy/deployment.yaml -f deploy/service.yaml
+# LDAP sign-in and a persistent volume for its settings: see webconsole.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webconsole
+spec:
+  replicas: 1 # sessions are kept in memory
+  selector:
+    matchLabels:
+      app: webconsole
+  template:
+    metadata:
+      labels:
+        app: webconsole
+    spec:
+      containers:
+        - name: webconsole
+          image: webconsole:latest # replace with an image from your registry
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9000
+          readinessProbe:
+            httpGet: { path: /healthz, port: 9000 }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 256Mi }
