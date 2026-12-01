@@ -1,0 +1,32 @@
+# Test directory only: weak passwords on purpose.
+dn: ou=users,dc=example,dc=org
+objectClass: organizationalUnit
+ou: users
+
+dn: ou=groups,dc=example,dc=org
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=alice,ou=users,dc=example,dc=org
+objectClass: inetOrgPerson
+uid: alice
+cn: Alice Admin
+sn: Admin
+userPassword: alice123
+
+dn: uid=bob,ou=users,dc=example,dc=org
+objectClass: inetOrgPerson
+uid: bob
+cn: Bob Developer
+sn: Developer
+userPassword: bob123
+
+dn: cn=k8s-admins,ou=groups,dc=example,dc=org
+objectClass: groupOfNames
+cn: k8s-admins
+member: uid=alice,ou=users,dc=example,dc=org
+
+dn: cn=developers,ou=groups,dc=example,dc=org
+objectClass: groupOfNames
+cn: developers
+member: uid=bob,ou=users,dc=example,dc=org

@@ -1,0 +1,290 @@
+import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { k8s, replace } from '../api'
+import { useActions } from '../components/actions'
+import { Badge, ErrorAlert, Labels, Loading, Menu, ResourceLink, Status } from '../components/common'
+import Logs from '../components/Logs'
+import { Table } from '../components/Table'
+import { columnsFor } from '../columns'
+import { useK8s, useTitle, useUsage } from '../hooks'
+import { age, eventTime, formatCpu, formatMemory, itemPath, labelSelector, listPath, nodeStatus, parseQuantity, podStatus, selectorString, usageKey, type K8sObject, type ResourceDef } from '../k8s'
+import { byKey } from '../resourceDefs'
+import { parseYaml, toYaml } from '../yaml'
+import { useResourceDef } from './useResourceDef'
+
+const Terminal = lazy(() => import('../components/Terminal'))
+const YamlEditor = lazy(() => import('../components/YamlEditor'))
+
+export default function ResourceDetails() {
+  const { res, ns, name } = useParams()
+  const { def, error } = useResourceDef()
+  if (error) return <ErrorAlert error={error} />
+  if (!def) return <Loading />
+  return <Details key={`${res}/${ns}/${name}`} def={def} ns={def.namespaced ? ns : undefined} name={name!} />
+}
+
+function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: string }) {
+  const path = itemPath(def, ns, name)
+  const { data: obj, error, reload } = useK8s<K8sObject>(path)
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const actions = useActions(def, (deleted) => (deleted ? navigate(`/r/${def.key}`) : reload()))
+  useTitle(`${name} · ${def.kind}`)
+
+  const hasPods = ['deployments', 'statefulsets', 'daemonsets', 'replicasets', 'jobs', 'services', 'nodes'].includes(def.key)
+  const tabs = [
+    ['details', 'Details'],
+    ['yaml', 'YAML'],
+    ...(hasPods ? [['pods', 'Pods']] : []),
+    ...(def.key === 'pods' ? [['logs', 'Logs'], ['terminal', 'Terminal']] : []),
+    ['events', 'Events'],
+  ]
+  const tab = params.get('tab') ?? 'details'
+  const status = obj && (def.key === 'pods' ? podStatus(obj) : def.key === 'nodes' ? nodeStatus(obj) : obj.status?.phase)
+
+  return (
+    <>
+      <div className="breadcrumbs"><Link to={`/r/${def.key}`}>{def.kind}</Link> › {ns && <>{ns} › </>}{name}</div>
+      <div className="page-head">
+        <h1><Badge kind={def.kind} /> {name} {status && <Status value={status} />}</h1>
+        {obj && <Menu label="Actions ▾" items={actions.items(obj)} />}
+      </div>
+      <div className="tabs" role="tablist">
+        {tabs.map(([key, title]) => (
+          <button key={key} role="tab" aria-selected={tab === key} onClick={() => setParams({ tab: key }, { replace: true })}>{title}</button>
+        ))}
+      </div>
+      <ErrorAlert error={error} />
+      {actions.element}
+      {!obj ? (!error && <Loading />) : (
+        <Suspense fallback={<Loading />}>
+          {tab === 'details' && <Summary def={def} obj={obj} />}
+          {tab === 'yaml' && <YamlTab path={path} initial={obj} />}
+          {tab === 'pods' && hasPods && <PodsTab def={def} obj={obj} />}
+          {tab === 'logs' && def.key === 'pods' && <Logs pod={obj} />}
+          {tab === 'terminal' && def.key === 'pods' && <Terminal pod={obj} />}
+          {tab === 'events' && <EventsTab def={def} obj={obj} />}
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <div className="card"><h2>{title}</h2>{children}</div>
+}
+
+function Fields({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="fields">
+      {items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? '—'}</dd></div>)}
+    </dl>
+  )
+}
+
+function Summary({ def, obj }: { def: ResourceDef; obj: K8sObject }) {
+  const m = obj.metadata
+  // Same values as the list columns, except name, project and age.
+  const columns = columnsFor(def, false).filter((c) => !['Name', 'Age'].includes(c.title))
+  const usage = useUsage(def.key, m.namespace)
+  const used = usage?.items.get(usageKey(m.namespace, m.name))
+  // For a node the share of allocatable is shown as well.
+  const amount = (key: 'cpu' | 'memory', format: (v: number) => string) => {
+    if (!used) return usage?.error ? 'Metrics unavailable' : '—'
+    const total = def.key === 'nodes' ? parseQuantity(obj.status?.allocatable?.[key]) : 0
+    return `${format(used[key])}${total ? ` (${Math.round((used[key] / total) * 100)}% of allocatable)` : ''}`
+  }
+  const template = obj.spec?.template?.spec ?? obj.spec?.jobTemplate?.spec?.template?.spec
+  const containers: any[] = def.key === 'pods' ? obj.spec?.containers ?? [] : template?.containers ?? []
+  const states: any[] = obj.status?.containerStatuses ?? []
+  const conditions: any[] = obj.status?.conditions ?? []
+  const crd = def.key === 'customresourcedefinitions'
+  const version = crd ? obj.spec.versions.find((v: any) => v.storage)?.name : undefined
+
+  return (
+    <>
+      <Section title={`${def.kind} details`}>
+        {crd && <p><Link className="btn btn-primary" to={`/r/${obj.spec.group}:${version}:${obj.spec.names.plural}`}>View instances of {obj.spec.names.kind}</Link></p>}
+        <Fields items={[
+          ['Name', m.name],
+          ...(m.namespace ? [['Project', <ResourceLink kind="Namespace" name={m.namespace} />] as [string, ReactNode]] : []),
+          ['Created', m.creationTimestamp && `${new Date(m.creationTimestamp).toLocaleString('en-US')} (${age(m.creationTimestamp)})`],
+          ['Labels', <Labels labels={m.labels} />],
+          ['Annotations', <Labels labels={m.annotations} />],
+          ['Owner', m.ownerReferences?.map((o) => <ResourceLink key={o.name} kind={o.kind} name={o.name} namespace={m.namespace} />)],
+          ...columns.map((c) => [c.title, c.render(obj)] as [string, ReactNode]),
+          ...(usage ? [['CPU usage', amount('cpu', formatCpu)], ['Memory usage', amount('memory', formatMemory)]] as [string, ReactNode][] : []),
+          ...(def.key === 'services' ? [['Selector', <Labels labels={obj.spec?.selector} />] as [string, ReactNode]] : []),
+        ]} />
+      </Section>
+
+      {containers.length > 0 && (
+        <Section title="Containers">
+          <Table
+            rows={containers}
+            rowKey={(c: any) => c.name}
+            columns={[
+              { title: 'Name', render: (c: any) => c.name },
+              { title: 'Image', render: (c: any) => <span className="wrap">{c.image}</span> },
+              ...(def.key === 'pods' ? [
+                {
+                  title: 'State',
+                  render: (c: any) => {
+                    const s = states.find((x) => x.name === c.name)
+                    const kind = Object.keys(s?.state ?? {})[0]
+                    return <Status value={s?.state?.[kind]?.reason ?? (kind === 'running' ? (s.ready ? 'Running' : 'NotReady') : kind)} />
+                  },
+                },
+                { title: 'Restarts', render: (c: any) => states.find((x) => x.name === c.name)?.restartCount ?? 0 },
+                { title: 'CPU usage', render: (c: any) => (used?.containers[c.name] ? formatCpu(used.containers[c.name].cpu) : '—') },
+                { title: 'Memory usage', render: (c: any) => (used?.containers[c.name] ? formatMemory(used.containers[c.name].memory) : '—') },
+              ] : []),
+              { title: 'Ports', render: (c: any) => c.ports?.map((p: any) => `${p.containerPort}/${p.protocol ?? 'TCP'}`).join(', ') || '—' },
+              { title: 'Requests', render: (c: any) => selectorString(c.resources?.requests) || '—' },
+              { title: 'Limits', render: (c: any) => selectorString(c.resources?.limits) || '—' },
+            ]}
+          />
+        </Section>
+      )}
+
+      {(def.key === 'configmaps' || def.key === 'secrets') && <DataSection obj={obj} secret={def.key === 'secrets'} />}
+
+      {(obj.rules || def.key.endsWith('roles')) && (
+        <Section title="Rules">
+          <Table
+            rows={(obj.rules ?? []).map((r: any, i: number) => ({ ...r, i }))}
+            rowKey={(r: any) => String(r.i)}
+            columns={[
+              { title: 'API groups', render: (r: any) => r.apiGroups?.map((g: string) => g || 'core').join(', ') ?? '—' },
+              { title: 'Resources', render: (r: any) => (r.resources ?? r.nonResourceURLs)?.join(', ') },
+              { title: 'Resource names', render: (r: any) => r.resourceNames?.join(', ') ?? '—' },
+              { title: 'Verbs', render: (r: any) => r.verbs?.join(', ') },
+            ]}
+          />
+        </Section>
+      )}
+
+      {conditions.length > 0 && (
+        <Section title="Conditions">
+          <Table
+            rows={conditions}
+            rowKey={(c: any) => c.type}
+            columns={[
+              { title: 'Type', render: (c: any) => c.type },
+              { title: 'Status', render: (c: any) => c.status },
+              { title: 'Reason', render: (c: any) => c.reason ?? '—' },
+              { title: 'Message', render: (c: any) => <span className="wrap">{c.message ?? '—'}</span> },
+              { title: 'Last transition', render: (c: any) => (c.lastTransitionTime ? `${age(c.lastTransitionTime)} ago` : '—') },
+            ]}
+          />
+        </Section>
+      )}
+    </>
+  )
+}
+
+const decode = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))
+
+function DataSection({ obj, secret }: { obj: K8sObject; secret: boolean }) {
+  const [shown, setShown] = useState<Record<string, boolean>>({})
+  const entries = Object.entries<string>(obj.data ?? {})
+  return (
+    <Section title="Data">
+      {!entries.length && <div className="muted">No data</div>}
+      {entries.map(([key, value]) => (
+        <div className="data-item" key={key}>
+          <div className="data-key">
+            <b>{key}</b>
+            {secret && <button className="btn" onClick={() => setShown({ ...shown, [key]: !shown[key] })}>{shown[key] ? 'Hide' : 'Reveal'}</button>}
+          </div>
+          <pre>{secret ? (shown[key] ? decode(value) : '••••••••') : value}</pre>
+        </div>
+      ))}
+    </Section>
+  )
+}
+
+function YamlTab({ path, initial }: { path: string; initial: K8sObject }) {
+  // A snapshot is edited, so polling never overwrites changes.
+  const [snapshot, setSnapshot] = useState(() => ({ text: toYaml(initial), version: 0 }))
+  const [text, setText] = useState(snapshot.text)
+  const [error, setError] = useState<Error>()
+  const [saved, setSaved] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const load = (obj: K8sObject) => {
+    const next = toYaml(obj)
+    setSnapshot((s) => ({ text: next, version: s.version + 1 }))
+    setText(next)
+  }
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true)
+    setError(undefined)
+    setSaved(false)
+    try { await fn() } catch (e) { setError(e as Error) }
+    setBusy(false)
+  }
+  const save = () => run(async () => {
+    const docs = parseYaml(text)
+    if (docs.length !== 1) throw new Error('Expected exactly one object')
+    load(await replace(path, docs[0]))
+    setSaved(true)
+  })
+  const reload = () => run(async () => load(await k8s<K8sObject>(path)))
+
+  return (
+    <div className="card">
+      <YamlEditor key={snapshot.version} initial={snapshot.text} onChange={(t) => { setText(t); setSaved(false) }} />
+      <ErrorAlert error={error} />
+      {saved && <div className="alert alert-ok">Saved</div>}
+      <div className="toolbar">
+        <button className="btn btn-primary" disabled={busy || text === snapshot.text} onClick={save}>Save</button>
+        <button className="btn" disabled={busy} onClick={reload}>Reload</button>
+      </div>
+    </div>
+  )
+}
+
+function PodsTab({ def, obj }: { def: ResourceDef; obj: K8sObject }) {
+  const pods = byKey('pods')!
+  let query: string | null = null
+  if (def.key === 'nodes') query = `fieldSelector=${encodeURIComponent(`spec.nodeName=${obj.metadata.name}`)}`
+  else {
+    const selector = def.key === 'services' ? selectorString(obj.spec?.selector) : labelSelector(obj.spec?.selector)
+    if (selector) query = `labelSelector=${encodeURIComponent(selector)}`
+  }
+  const { data, error, loading, reload } = useK8s<{ items: K8sObject[] }>(query && `${listPath(pods, obj.metadata.namespace)}?${query}`)
+  const actions = useActions(pods, reload)
+  const usage = useUsage('pods', obj.metadata.namespace)
+  return (
+    <div className="card">
+      {!query && <div className="empty">This object has no pod selector</div>}
+      <ErrorAlert error={error} />
+      {actions.element}
+      {loading && <Loading />}
+      {data && (
+        <Table
+          rows={data.items}
+          rowKey={(o) => o.metadata.uid!}
+          columns={[...columnsFor(pods, def.key === 'nodes', usage), { title: '', render: (o) => <Menu items={actions.items(o)} /> }]}
+        />
+      )}
+    </div>
+  )
+}
+
+function EventsTab({ def, obj }: { def: ResourceDef; obj: K8sObject }) {
+  const events = byKey('events')!
+  const selector = `involvedObject.name=${obj.metadata.name},involvedObject.kind=${def.kind}`
+  // Events of cluster objects live in various namespaces: search all.
+  const { data, error, loading } = useK8s<{ items: K8sObject[] }>(
+    `${listPath(events, obj.metadata.namespace)}?fieldSelector=${encodeURIComponent(selector)}`)
+  const items = [...(data?.items ?? [])].sort((a, b) => eventTime(b).localeCompare(eventTime(a)))
+  return (
+    <div className="card">
+      <ErrorAlert error={error} />
+      {loading && <Loading />}
+      {data && <Table rows={items} rowKey={(o) => o.metadata.uid!} columns={columnsFor(events, false)} empty="No events" />}
+    </div>
+  )
+}

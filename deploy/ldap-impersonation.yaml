@@ -1,0 +1,27 @@
+# Required for LDAP sign-in only.
+#
+# WARNING: impersonation lets the console's service account act as any user
+# or group. The console itself only impersonates names prefixed with "ldap:",
+# but anyone who steals this token is not bound by that. Protect the
+# webconsole namespace accordingly.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: webconsole-impersonator
+rules:
+  - apiGroups: [""]
+    resources: [users, groups]
+    verbs: [impersonate]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: webconsole-impersonator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: webconsole-impersonator
+subjects:
+  - kind: ServiceAccount
+    name: webconsole
+    namespace: webconsole

@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import { age, formatCpu, formatMemory, labelSelector, listPath, parseQuantity, podStatus, usageByName } from './k8s'
+import { textOn } from './buttonColor'
+import { parseYaml, toYaml } from './yaml'
+
+describe('k8s helpers', () => {
+  it('quantity', () => {
+    expect(parseQuantity('250m')).toBeCloseTo(0.25)
+    expect(parseQuantity('2')).toBe(2)
+    expect(parseQuantity('1Gi')).toBe(1073741824)
+    expect(parseQuantity('1500000n')).toBeCloseTo(0.0015)
+    expect(parseQuantity('12e6')).toBe(12e6)
+  })
+  it('paths', () => {
+    const pods = { key: 'pods', group: '', version: 'v1', plural: 'pods', kind: 'Pod', namespaced: true }
+    expect(listPath(pods, 'a')).toBe('/api/v1/namespaces/a/pods')
+    expect(listPath(pods, '')).toBe('/api/v1/pods')
+  })
+  it('selector', () => {
+    expect(labelSelector({ matchLabels: { app: 'x' }, matchExpressions: [{ key: 't', operator: 'In', values: ['a', 'b'] }] }))
+      .toBe('app=x,t in (a,b)')
+  })
+  it('pod status', () => {
+    const meta = { name: 'p' }
+    expect(podStatus({ metadata: meta, status: { phase: 'Running', containerStatuses: [{ ready: true, state: {} }] } })).toBe('Running')
+    expect(podStatus({ metadata: meta, status: { phase: 'Pending', containerStatuses: [{ state: { waiting: { reason: 'ImagePullBackOff' } } }] } }))
+      .toBe('ImagePullBackOff')
+  })
+  it('age', () => {
+    expect(age('2026-01-01T00:00:00Z', Date.parse('2026-01-03T00:00:00Z'))).toBe('2d')
+  })
+})
+
+describe('metrics', () => {
+  it('sums pod containers and reads node usage', () => {
+    const pods = usageByName([{ metadata: { namespace: 'a', name: 'p' }, containers: [
+      { name: 'x', usage: { cpu: '1500000n', memory: '10Mi' } }, { name: 'y', usage: { cpu: '2m', memory: '1024Ki' } }] }])
+    expect(pods.get('a/p')!.cpu).toBeCloseTo(0.0035)
+    expect(pods.get('a/p')!.memory).toBe(11 * 2 ** 20)
+    expect(pods.get('a/p')!.containers.y.cpu).toBeCloseTo(0.002)
+    expect(usageByName([{ metadata: { name: 'n' }, usage: { cpu: '2', memory: '1Gi' } }]).get('/n')!.cpu).toBe(2)
+  })
+  it('formats', () => {
+    expect([formatCpu(0), formatCpu(0.0004), formatCpu(0.25), formatCpu(1.5)]).toEqual(['0m', '<1m', '250m', '1.50 cores'])
+    expect([formatMemory(34.5 * 2 ** 20), formatMemory(2 ** 31)]).toEqual(['34.5 MiB', '2.00 GiB'])
+  })
+})
+
+describe('yaml', () => {
+  it('multiple documents, List and octal numbers', () => {
+    const docs = parseYaml('---\nkind: A\nmetadata: {name: a}\nmode: 0755\n---\nkind: List\nitems:\n- {kind: B, metadata: {name: b}}\n---\n')
+    expect(docs.map((d) => d.kind)).toEqual(['A', 'B'])
+    expect(docs[0].mode).toBe(493)
+  })
+  it('keeps strings intact on round-trip and hides managedFields', () => {
+    const data = { a: '0755', b: 'yes', c: '2026-01-01', d: 'true', e: '123', f: 'null', g: '1_000', h: '0x1F' }
+    const text = toYaml({ metadata: { name: 'x', managedFields: [{}] }, data })
+    expect(text).not.toContain('managedFields')
+    expect(parseYaml(text)[0].data).toEqual(data)
+  })
+})
+
+describe('button color', () => {
+  it('picks readable text', () => {
+    expect([textOn('#f4b400'), textOn('#ffffff'), textOn('#1f6fd0'), textOn('#000000')])
+      .toEqual(['#000000', '#000000', '#ffffff', '#ffffff'])
+  })
+})

@@ -1,0 +1,120 @@
+# Kubernetes Web Console
+
+A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Console: Go backend, React frontend, sign-in with a token or LDAP.
+
+## Features
+
+- Sign-in with an API token or an LDAP account; LDAP is configured in the UI.
+- Live CPU and memory of pods, containers and nodes (needs metrics-server).
+- Selectable button color, remembered in the browser.
+- Light and dark theme, following the system preference until chosen.
+- Column management in every list (like the OpenShift console), remembered in the browser.
+- Overview: version, nodes, pods, CPU/memory requests and usage, warnings.
+- Projects (namespaces), workloads, networking, storage, configuration, nodes, RBAC, CRDs and their objects.
+- View and edit YAML, create from YAML (multiple documents), delete.
+- Scale, restart, cordon/uncordon, suspend and manually run CronJobs.
+- Pod logs (follow, previous) and a terminal in the container.
+
+Lists are refreshed by polling (every 5 s, less often when slow), not by watch.
+
+## Quick start
+
+Only Docker is required:
+
+```bash
+make docker
+
+# API server address and CA from the current kubeconfig
+kubectl config view --raw --minify -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d > ca.crt
+API=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+
+docker run --rm --network host -v "$PWD/ca.crt:/ca.crt:ro" -v webconsole-data:/data webconsole:latest \
+  -listen 127.0.0.1:9000 -api-server "$API" -ca-file /ca.crt
+```
+
+Open http://127.0.0.1:9000 and paste a token:
+
+```bash
+kubectl create namespace webconsole
+kubectl apply -f deploy/admin-user.yaml   # test cluster-admin; or use your own ServiceAccount
+kubectl -n webconsole create token console-admin --duration=8h
+```
+
+## Deploying in the cluster
+
+```bash
+docker build -t <registry>/webconsole:0.2.0 . && docker push <registry>/webconsole:0.2.0
+# set this image in deploy/webconsole.yaml
+kubectl apply -f deploy/webconsole.yaml
+kubectl apply -f deploy/ldap-impersonation.yaml   # only for LDAP sign-in
+kubectl -n webconsole port-forward svc/webconsole 9000:9000
+```
+
+Over a network use HTTPS only (Ingress with TLS and `WEBCONSOLE_SECURE_COOKIE=true`, or `-tls-cert`/`-tls-key`).
+An Ingress must pass the original `Host` header and support WebSocket.
+
+## LDAP
+
+Kubernetes cannot check LDAP passwords itself. The console verifies them against the directory and then calls the API
+with its own service account, [impersonating](https://kubernetes.io/docs/reference/access-authn-authz/authentication/#user-impersonation)
+the user as `ldap:<username>` with groups `ldap:<group>`.
+
+1. Give the console an impersonation token: in the cluster apply `deploy/ldap-impersonation.yaml`;
+   outside it, pass `-impersonator-token-file` with a token of a ServiceAccount bound to that ClusterRole.
+2. Log in with a token that has full cluster rights and open **Administration → LDAP authentication**.
+3. Fill in the server, use **Test connection**, enable and save.
+4. Grant rights with RBAC (LDAP users have none by default):
+
+```bash
+kubectl create clusterrolebinding ldap-admins --clusterrole=cluster-admin --group=ldap:k8s-admins
+kubectl -n demo create rolebinding ldap-devs --clusterrole=edit --group=ldap:developers
+```
+
+Settings are stored in `<data-dir>/ldap.json` (mode 0600). The bind password is stored there **unencrypted**.
+
+## Development (Go 1.27+, Node 24+)
+
+```bash
+make run-backend API=https://<api>:6443 CA=ca.crt
+make run-frontend   # http://localhost:5173
+make test
+make test-ldap      # needs Docker
+```
+
+## Options
+
+| Flag | Environment variable | Default |
+|---|---|---|
+| `-listen` | `WEBCONSOLE_LISTEN` | `127.0.0.1:9000` (`0.0.0.0:9000` in the image) |
+| `-api-server` | `WEBCONSOLE_API_SERVER` | auto-detected in cluster |
+| `-ca-file` | `WEBCONSOLE_CA_FILE` | cluster CA / system roots |
+| `-insecure-skip-tls-verify` | `WEBCONSOLE_INSECURE_SKIP_TLS_VERIFY` | `false` |
+| `-tls-cert`, `-tls-key` | `WEBCONSOLE_TLS_CERT`, `WEBCONSOLE_TLS_KEY` | no TLS |
+| `-secure-cookie` | `WEBCONSOLE_SECURE_COOKIE` | `false` (`true` with `-tls-cert`) |
+| `-cluster-name` | `WEBCONSOLE_CLUSTER_NAME` | `kubernetes` |
+| `-data-dir` | `WEBCONSOLE_DATA_DIR` | `data` (`/data` in the image) |
+| `-impersonator-token-file` | `WEBCONSOLE_IMPERSONATOR_TOKEN_FILE` | none (LDAP sign-in unavailable) |
+| `-session-ttl` | — | `12h` |
+| `-idle-timeout` | — | `2h` (an open tab polls the API and keeps the session alive) |
+
+## Security
+
+- Tokens stay in backend memory; the browser holds a random session ID in an `HttpOnly`, `SameSite=Strict` cookie.
+- Mutating requests and WebSockets are checked by `Origin` (CSRF, CSWSH).
+- `Impersonate-*` and `Authorization` headers from the browser never reach the cluster.
+- LDAP identities are always prefixed with `ldap:`; empty passwords are rejected; failed attempts are rate limited
+  (5 per user and 30 per client address in 5 minutes; behind a proxy all users share its address).
+- Only users with full cluster rights can read or change LDAP settings.
+- A disabled or removed LDAP account keeps an existing session until it expires (up to `-session-ttl`).
+- The `proxy` subresource of pods, services and nodes is blocked; API responses carry a `sandbox` CSP.
+- Sessions are lost when the console restarts.
+
+The Kubernetes logo is a trademark of The Linux Foundation.
+
+## Layout
+
+```
+backend/   Go: sessions, LDAP, API proxy, SPA hosting
+frontend/  React + TypeScript + Vite
+deploy/    Kubernetes manifests and test LDAP data
+```

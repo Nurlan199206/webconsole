@@ -1,0 +1,6 @@
+**/node_modules
+backend/web/dist/*
+!backend/web/dist/.gitkeep
+bin
+.git
+backend/data
