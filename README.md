@@ -22,7 +22,7 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Pod logs with line numbers and a "Resume stream" button (follow, previous; white on black, six color pairs to choose from) and a terminal in the container.
 
 Lists are refreshed by polling (every 5 s, less often when slow), not by watch.
-JSON replies are gzipped. The log view keeps the last 10 000 lines.
+JSON replies are gzipped. The log view keeps the last 10 000 lines (or 1 MB); lines keep their numbers.
 
 With several users prefer HTTPS: browsers then use HTTP/2, while plain HTTP allows only six connections per
 address, which several tabs with followed logs can exhaust.

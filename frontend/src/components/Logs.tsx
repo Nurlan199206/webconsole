@@ -1,18 +1,16 @@
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { k8sRaw } from '../api'
 import type { K8sObject } from '../k8s'
+import { emptyLog, logBuffer } from '../logBuffer'
 import { loadLogColors, logPalettes, saveLogColors, type LogColors } from '../logColors'
 import { ErrorAlert } from './common'
 import { containerNames } from './containers'
 import { useExpand } from './useExpand'
 
-const MAX_CHARS = 1_000_000
-// Every line is an element of the page: very many short lines would freeze it.
-const MAX_LINES = 10_000
 const REDRAW_MS = 200
 
-// Unchanged lines are not rendered again when new ones arrive.
-const LogLine = memo(({ text }: { text: string }) => <div className="log-line"><span>{text}</span></div>)
+// A line keeps its number and text, so it is rendered once only.
+const LogLine = memo(({ n, text }: { n: number; text: string }) => <div className="log-line" data-n={n}><span>{text}</span></div>)
 
 export default function Logs({ pod }: { pod: K8sObject }) {
   const names = containerNames(pod)
@@ -20,7 +18,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const [follow, setFollow] = useState(true)
   const [previous, setPrevious] = useState(false)
   const [wrap, setWrap] = useState(false)
-  const [text, setText] = useState('')
+  const [{ first, lines }, setView] = useState(emptyLog)
   const [error, setError] = useState<Error>()
   const [ended, setEnded] = useState(false)
   const box = useRef<HTMLPreElement>(null)
@@ -30,13 +28,11 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const [colors, setColors] = useState(loadLogColors)
   const changeColors = (next: LogColors) => { setColors(next); saveLogColors(next) }
   const { name, namespace } = pod.metadata
-  // The final newline does not start another line.
-  const lines = useMemo(() => (text ? text.replace(/\n$/, '').split('\n').slice(-MAX_LINES) : []), [text])
 
   useEffect(() => {
     const ctrl = new AbortController()
     let timer: number | undefined
-    setText('')
+    setView(emptyLog)
     setError(undefined)
     setEnded(false)
     stick.current = true
@@ -46,16 +42,16 @@ export default function Logs({ pod }: { pod: K8sObject }) {
       try {
         const res = await k8sRaw(`/api/v1/namespaces/${namespace}/pods/${name}/log?${query}`, { signal: ctrl.signal })
         const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
-        let all = ''
+        const buffer = logBuffer()
         for (;;) {
           const { value, done } = await reader.read()
           if (done) break
-          all = (all + value).slice(-MAX_CHARS)
+          buffer.add(value)
           // A chatty container sends many chunks: redraw a few times a second.
-          timer ??= window.setTimeout(() => { timer = undefined; setText(all) }, REDRAW_MS)
+          timer ??= window.setTimeout(() => { timer = undefined; setView(buffer.view()) }, REDRAW_MS)
         }
         clearTimeout(timer)
-        setText(all)
+        setView(buffer.view())
         setEnded(true)
       } catch (e) {
         if (!ctrl.signal.aborted) setError(e as Error)
@@ -66,7 +62,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
 
   useEffect(() => {
     if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight
-  }, [text])
+  }, [lines])
 
   const resume = () => {
     stick.current = true
@@ -76,7 +72,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
 
   const download = () => {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+    a.href = URL.createObjectURL(new Blob([lines.map((l) => `${l}\n`).join('')], { type: 'text/plain' }))
     a.download = `${name}-${container}.log`
     a.click()
     URL.revokeObjectURL(a.href)
@@ -100,7 +96,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
         <span className="muted">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
         {ended && <span className="muted">End of stream</span>}
         <div className="toolbar-right">
-          <button className="btn" onClick={download} disabled={!text}>Download</button>
+          <button className="btn" onClick={download} disabled={!lines.length}>Download</button>
           {expand.button}
         </div>
       </div>
@@ -109,13 +105,13 @@ export default function Logs({ pod }: { pod: K8sObject }) {
       <pre
         className={`logs ${wrap ? 'logs-wrap' : ''}`}
         ref={box}
-        style={{ '--log-bg': colors.background, '--log-digits': String(lines.length).length, color: colors.text } as CSSProperties}
+        style={{ '--log-bg': colors.background, '--log-digits': String(first + lines.length).length, color: colors.text } as CSSProperties}
         onScroll={(e) => {
           const el = e.currentTarget
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30
           setScrolledUp(!stick.current)
         }}
-      >{lines.map((line, i) => <LogLine key={i} text={line} />)}</pre>
+      >{lines.map((line, i) => <LogLine key={first + i} n={first + i + 1} text={line} />)}</pre>
         {scrolledUp && (
           <button type="button" className="btn btn-primary logs-resume" onClick={resume}>
             ↓ {follow && !previous && !ended ? 'Resume stream' : 'Jump to end'}

@@ -1,3 +1,4 @@
+import { logBuffer } from './logBuffer'
 import { routeStatus, routeUrl } from './k8s'
 import { scalarKind } from './yamlTheme'
 import { mergeOrder, moveColumn } from './components/columnPrefs'
@@ -103,5 +104,23 @@ describe('routes', () => {
     expect(routeStatus(route({}, admitted('True')))).toBe('Admitted')
     expect(routeStatus(route({}, admitted('False')))).toBe('Rejected')
     expect(routeStatus(route({}))).toBe('Pending')
+  })
+})
+
+describe('log buffer', () => {
+  it('joins chunks into lines and keeps an unfinished one', () => {
+    const b = logBuffer()
+    b.add('one\ntw')
+    expect(b.view()).toEqual({ first: 0, lines: ['one', 'tw'] })
+    b.add('o\n\n')
+    expect(b.view()).toEqual({ first: 0, lines: ['one', 'two', ''] })
+  })
+  it('drops the oldest lines and remembers how many', () => {
+    const b = logBuffer(3)
+    b.add('1\n2\n3\n4\n5\n')
+    expect(b.view()).toEqual({ first: 2, lines: ['3', '4', '5'] })
+    const c = logBuffer(100, 8)
+    c.add('aaa\nbbb\nccc\n')
+    expect(c.view()).toEqual({ first: 1, lines: ['bbb', 'ccc'] })
   })
 })
