@@ -7,7 +7,7 @@ import { ErrorAlert } from './common'
 import { containerNames } from './containers'
 import { useExpand } from './useExpand'
 
-const REDRAW_MS = 200
+const REDRAW_MS = 50
 // A followed stream silent for this long is compared with the log itself (see the watchdog below).
 const STALL_MS = 20_000
 
