@@ -60,7 +60,8 @@ export default function Terminal({ pod }: { pod: K8sObject }) {
       term.write(`\r\n\x1b[90m[connection closed${e.code === 1006 ? ': check that the pod is running and you may use pods/exec' : ''}]\x1b[0m\r\n`)
       setClosed(true)
     }
-    term.onData((d) => send(STDIN, d))
+    // Pasted text arrives in bracketed-paste markers; a shell that did not ask for them prints them.
+    term.onData((d) => send(STDIN, d.replace(/\x1b\[20[01]~/g, '')))
     term.onResize(resize)
     const observer = new ResizeObserver(() => fit.fit())
     observer.observe(host.current!)
