@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { k8sRaw } from '../api'
 import type { K8sObject } from '../k8s'
 import { emptyLog, logBuffer, stampReader, type LogView } from '../logBuffer'
@@ -31,6 +31,8 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const stick = useRef(true)
   // The height at the last scroll event: a scroll caused by new or trimmed lines is not the user's.
   const lastHeight = useRef(0)
+  // Resume was pressed: scroll events of the swap between the snapshot and the live lines are not the user's.
+  const settling = useRef(false)
   const expand = useExpand(true)
   const [colors, setColors] = useState(loadLogColors)
   const changeColors = (next: LogColors) => { setColors(next); saveLogColors(next) }
@@ -91,15 +93,21 @@ export default function Logs({ pod }: { pod: K8sObject }) {
     return () => { ctrl.abort(); clearTimeout(timer) }
   }, [name, namespace, container, follow, previous])
 
-  useEffect(() => {
+  // before the paint, so that the new lines never show above the end
+  useLayoutEffect(() => {
     if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight
     if (box.current) lastHeight.current = box.current.scrollHeight
   }, [lines, frozen])
 
   const resume = () => {
     stick.current = true
+    settling.current = true
     setFrozen(null)
-    if (box.current) box.current.scrollTop = box.current.scrollHeight
+    // after the live lines are drawn
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      settling.current = false
+      if (box.current) { box.current.scrollTop = box.current.scrollHeight; lastHeight.current = box.current.scrollHeight }
+    }))
   }
 
   const download = () => {
@@ -141,6 +149,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
         style={{ '--log-bg': colors.background, '--log-digits': String(first + lines.length).length, color: colors.text } as CSSProperties}
         onScroll={(e) => {
           const el = e.currentTarget
+          if (settling.current) return
           // The content changed (lines added, old ones dropped): the browser moved the scroll, not the user.
           if (el.scrollHeight !== lastHeight.current) { lastHeight.current = el.scrollHeight; return }
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30
