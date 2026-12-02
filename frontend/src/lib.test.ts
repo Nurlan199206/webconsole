@@ -148,13 +148,21 @@ describe('stampReader', () => {
     r.reset()
     expect(r.feed('2026-12-02T10:00:01.123456789Z two\n2026-12-02T10:00:01.2Z three\n')).toBe('three\n')
   })
-  it('compares stamps with a different number of digits', () => {
+  it('never drops a line while the log runs: bursts share a stamp, stamps may go back', () => {
     const r = stampReader()
-    expect(r.feed('2026-12-02T10:00:00.1Z a\n2026-12-02T10:00:00.09Z b\n2026-12-02T10:00:00.100000001Z c\n')).toBe('a\nc\n')
+    expect(r.feed('2026-12-02T10:00:00.1Z a\n2026-12-02T10:00:00.1Z b\n2026-12-02T10:00:00.09Z c\n2026-12-02T10:00:00.100000001Z d\n')).toBe('a\nb\nc\nd\n')
+  })
+  it('after a reconnect skips only the lines of the same stamp that were shown', () => {
+    const r = stampReader()
+    expect(r.feed('2026-12-02T10:00:00Z a\n2026-12-02T10:00:01Z b\n2026-12-02T10:00:01Z c\n')).toBe('a\nb\nc\n')
+    r.reset()
+    // b and c were shown, d (same stamp) was not
+    expect(r.feed('2026-12-02T10:00:01Z b\n2026-12-02T10:00:01Z c\n2026-12-02T10:00:01Z d\n2026-12-02T10:00:02Z e\n')).toBe('d\ne\n')
+    expect(r.feed('2026-12-02T10:00:02Z f\n')).toBe('f\n')
   })
   it('understands the time zone offset of the node', () => {
     const r = stampReader()
-    expect(r.feed('2026-12-02T17:42:58.062656860+05:00 a\n2026-12-02T12:42:58.062656860Z b\n2026-12-02T17:42:59+05:00 c\n')).toBe('a\nc\n')
+    expect(r.feed('2026-12-02T17:42:58.062656860+05:00 a\n2026-12-02T12:42:58.062656860Z b\n2026-12-02T17:42:59+05:00 c\n')).toBe('a\nb\nc\n')
     expect(r.since).toBe('2026-12-02T17:42:59+05:00')
   })
   it('drops the empty lines that keep the connection alive', () => {

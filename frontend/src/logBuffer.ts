@@ -55,11 +55,17 @@ export function stampReader() {
   let carry = ''
   let last = ''
   let lastRaw = ''
+  // how many shown lines carry the stamp `last`: a burst (a stack trace) is written with one stamp
+  let lastCount = 0
+  // After a reconnect the log is sent again from `last`: what was shown is skipped, once.
+  // While the log runs, nothing is ever dropped: a line is lost only if it was really shown.
+  let replay = false
+  let seen = 0
   return {
     /** the stamp to continue from, as the API wants it */
     get since() { return lastRaw },
     /** a new connection: a half line of the old one will never be completed */
-    reset() { carry = '' },
+    reset() { carry = ''; replay = last !== ''; seen = 0 },
     feed(chunk: string): string {
       const parts = (carry + chunk).split('\n')
       carry = parts.pop()!
@@ -72,9 +78,16 @@ export function stampReader() {
           continue
         }
         const key = stampKey(m)
-        if (key <= last) continue
-        last = key
-        lastRaw = part.slice(0, part.indexOf(' '))
+        if (replay) {
+          if (key < last) continue
+          if (key === last && ++seen <= lastCount) continue
+          if (key > last) replay = false
+        }
+        if (key > last) {
+          last = key
+          lastRaw = part.slice(0, part.indexOf(' '))
+          lastCount = 1
+        } else if (key === last) lastCount++
         out += `${part.slice(m[0].length)}\n`
       }
       return out
