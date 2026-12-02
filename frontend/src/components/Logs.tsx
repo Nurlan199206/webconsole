@@ -23,6 +23,8 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const [ended, setEnded] = useState(false)
   const box = useRef<HTMLPreElement>(null)
   const stick = useRef(true)
+  // The height at the last scroll event: a scroll caused by new or trimmed lines is not the user's.
+  const lastHeight = useRef(0)
   const [scrolledUp, setScrolledUp] = useState(false)
   const expand = useExpand(true)
   const [colors, setColors] = useState(loadLogColors)
@@ -62,6 +64,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
 
   useEffect(() => {
     if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight
+    if (box.current) lastHeight.current = box.current.scrollHeight
   }, [lines])
 
   const resume = () => {
@@ -108,6 +111,8 @@ export default function Logs({ pod }: { pod: K8sObject }) {
         style={{ '--log-bg': colors.background, '--log-digits': String(first + lines.length).length, color: colors.text } as CSSProperties}
         onScroll={(e) => {
           const el = e.currentTarget
+          // The content changed (lines added, old ones dropped): the browser moved the scroll, not the user.
+          if (el.scrollHeight !== lastHeight.current) { lastHeight.current = el.scrollHeight; return }
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30
           setScrolledUp(!stick.current)
         }}

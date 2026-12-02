@@ -242,6 +242,7 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .log-palettes { display: inline-flex; gap: 6px; }
 .log-palette { width: 32px; height: 28px; padding: 0; border: 1px solid var(--input-border); border-radius: 4px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .log-palette[aria-pressed=true] { outline: 2px solid var(--button, #2b9af3); outline-offset: 2px; }
+.logs { overflow-anchor: none; }
 .logs-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .terminal { height: calc(100vh - 340px); min-height: 320px; background: #000; padding: 8px; overflow: hidden; }
 .terminal > div { height: 100%; }
