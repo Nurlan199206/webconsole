@@ -39,8 +39,10 @@ func (k *keepAliveBody) Close() error {
 // keepAlive adds an empty line to the stream whenever it was silent for the interval.
 // It never cuts into a line: the line is sent only after a line break.
 func keepAlive(resp *http.Response, every time.Duration) {
+	// resp.Body is replaced below: the copier must read the original
+	src := resp.Body
 	pr, pw := io.Pipe()
-	k := &keepAliveBody{Reader: pr, body: resp.Body, pr: pr, done: make(chan struct{})}
+	k := &keepAliveBody{Reader: pr, body: src, pr: pr, done: make(chan struct{})}
 	var (
 		mu        sync.Mutex
 		last      = time.Now()
@@ -49,7 +51,7 @@ func keepAlive(resp *http.Response, every time.Duration) {
 	go func() {
 		buf := make([]byte, 32<<10)
 		for {
-			n, err := resp.Body.Read(buf)
+			n, err := src.Read(buf)
 			if n > 0 {
 				mu.Lock()
 				_, werr := pw.Write(buf[:n])
