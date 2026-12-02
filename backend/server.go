@@ -29,6 +29,7 @@ type server struct {
 	ldap       *ldapStore
 	prometheus *prometheus // nil when not configured
 	attempts   *limiter
+	forwards   *forwardStore
 	// ldapLookup is replaced in tests.
 	ldapLookup func(c LDAPConfig, username, password string, checkPassword bool) (UserInfo, error)
 }
@@ -80,6 +81,7 @@ func newServer(cfg Config) (*server, error) {
 		compressed: compressed,
 		ldap:       store,
 		attempts:   newLimiter(5 * time.Minute),
+		forwards:   newForwardStore(),
 		ldapLookup: ldapLookup,
 		cfg:        cfg,
 		apiURL:     apiURL,
@@ -106,6 +108,10 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /api/metrics/cluster", s.handleClusterMetrics)
 	mux.HandleFunc("GET /api/metrics/nodes/{name}", s.handleNodeMetrics)
 	mux.HandleFunc("GET /api/metrics/pods/{namespace}/{name}", s.handlePodMetrics)
+	mux.HandleFunc("GET /api/metrics/workloads/{namespace}/{resource}/{name}", s.handleWorkloadMetrics)
+	mux.HandleFunc("GET /api/portforward", s.handleListForwards)
+	mux.HandleFunc("POST /api/portforward", s.handleStartForward)
+	mux.HandleFunc("DELETE /api/portforward/{id}", s.handleStopForward)
 	mux.HandleFunc(proxyPrefix+"/", s.handleProxy)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")

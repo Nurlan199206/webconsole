@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { k8sRaw } from '../api'
 import type { K8sObject } from '../k8s'
 import { emptyLog, logBuffer, stampReader, type LogView } from '../logBuffer'
@@ -11,8 +11,41 @@ const REDRAW_MS = 20
 // A followed stream silent for this long is compared with the log itself (see the watchdog below).
 const STALL_MS = 20_000
 
-// A line keeps its number and text, so it is rendered once only.
-const LogLine = memo(({ n, text }: { n: number; text: string }) => <div className="log-line" data-n={n}><span>{text}</span></div>)
+export interface Hit { line: number; start: number; end: number }
+
+/** Every place where the query occurs in the lines; `first` is the number of the dropped lines before them. */
+export function findHits(lines: string[], first: number, query: string, matchCase: boolean): Hit[] {
+  if (!query) return []
+  const needle = matchCase ? query : query.toLowerCase()
+  const hits: Hit[] = []
+  lines.forEach((text, i) => {
+    const hay = matchCase ? text : text.toLowerCase()
+    for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + needle.length)) {
+      hits.push({ line: first + i, start: at, end: at + needle.length })
+    }
+  })
+  return hits
+}
+
+// A line keeps its number and text, so it is rendered again only when its own hits change.
+const LogLine = memo(({ n, text, hits, current }: { n: number; text: string; hits?: Hit[]; current: number }) => {
+  if (!hits) return <div className="log-line" data-n={n}><span>{text}</span></div>
+  const parts: ReactNode[] = []
+  let at = 0
+  hits.forEach((h, i) => {
+    if (h.start > at) parts.push(text.slice(at, h.start))
+    parts.push(<mark key={i} className={i === current ? 'current' : undefined}>{text.slice(h.start, h.end)}</mark>)
+    at = h.end
+  })
+  parts.push(text.slice(at))
+  return <div className="log-line" data-n={n}><span>{parts}</span></div>
+}, (a, b) => a.n === b.n && a.text === b.text && a.current === b.current && sameHits(a.hits, b.hits))
+
+function sameHits(a?: Hit[], b?: Hit[]) {
+  if (a === b) return true
+  if (!a || !b || a.length !== b.length) return false
+  return a.every((h, i) => h.start === b[i].start && h.end === b[i].end)
+}
 
 export default function Logs({ pod }: { pod: K8sObject }) {
   const names = containerNames(pod)
@@ -39,6 +72,11 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const [colors, setColors] = useState(loadLogColors)
   const changeColors = (next: LogColors) => { setColors(next); saveLogColors(next) }
   const { name, namespace } = pod.metadata
+  const [query, setQuery] = useState('')
+  const [matchCase, setMatchCase] = useState(false)
+  // the match the user stands on, counted over all matches; null until they move to one
+  const [at, setAt] = useState<{ index: number } | null>(null)
+  const search = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -127,6 +165,40 @@ export default function Logs({ pod }: { pod: K8sObject }) {
     return () => { ctrl.abort(); clearTimeout(timer) }
   }, [name, namespace, container, follow, previous])
 
+  const hits = useMemo(() => findHits(lines, first, query, matchCase), [lines, first, query, matchCase])
+  const byLine = useMemo(() => {
+    const map = new Map<number, Hit[]>()
+    for (const h of hits) (map.get(h.line) ?? map.set(h.line, []).get(h.line)!).push(h)
+    return map
+  }, [hits])
+  // The index is kept clear of the new hits that come while following.
+  const current = hits.length ? Math.min(at?.index ?? -1, hits.length - 1) : -1
+  const currentHit = current >= 0 ? hits[current] : undefined
+
+  // Move to a match: the stream goes on behind a snapshot, so that the match stays where it is.
+  const go = (step: 1 | -1) => {
+    if (!hits.length) return
+    stick.current = false
+    setFrozen((f) => f ?? latest.current)
+    setAt({ index: current < 0 ? (step === 1 ? 0 : hits.length - 1) : (current + step + hits.length) % hits.length })
+  }
+  // Only the log scrolls: scrollIntoView would also move the page around it.
+  useLayoutEffect(() => {
+    const el = box.current
+    const mark = el?.querySelector('mark.current')
+    if (!el || !mark) return
+    const view = el.getBoundingClientRect()
+    const spot = mark.getBoundingClientRect()
+    el.scrollTop += spot.top - view.top - (view.height - spot.height) / 2
+    // the line numbers are sticky on the left: keep the match clear of them
+    if (spot.left < view.left + 80 || spot.right > view.right) el.scrollLeft += spot.left - view.left - view.width / 2
+    lastHeight.current = el.scrollHeight
+  }, [at])
+  const searchKeys = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') { e.preventDefault(); go(e.shiftKey ? -1 : 1) }
+    if (e.key === 'Escape') { setQuery(''); setAt(null) }
+  }
+
   // before the paint, so that the new lines never show above the end
   useLayoutEffect(() => {
     if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight
@@ -153,7 +225,10 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   }
 
   return (
-    <div className={expand.className}>
+    <div className={expand.className} onKeyDown={(e) => {
+      // Ctrl+F in the log searches the log, not the page: most of the log is not on the page.
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); search.current?.focus(); search.current?.select() }
+    }}>
       <div className="toolbar">
         <select value={container} onChange={(e) => setContainer(e.target.value)} aria-label="Container">
           {names.map((n) => <option key={n}>{n}</option>)}
@@ -166,6 +241,14 @@ export default function Logs({ pod }: { pod: K8sObject }) {
             <button key={c.name} type="button" className="log-palette" title={c.name} aria-label={c.name} aria-pressed={colors.name === c.name}
               style={{ background: c.background, color: c.text }} onClick={() => changeColors(c)}>Aa</button>
           ))}
+        </div>
+        <div className="log-search" role="search">
+          <input ref={search} type="search" placeholder="Search the log…" aria-label="Search the log" value={query}
+            onChange={(e) => { setQuery(e.target.value); setAt(null) }} onKeyDown={searchKeys} />
+          <button type="button" className="btn" aria-pressed={matchCase} aria-label="Match case" title="Match case" onClick={() => { setMatchCase(!matchCase); setAt(null) }}>Aa</button>
+          <button type="button" className="btn" title="Previous match (Shift+Enter)" aria-label="Previous match" disabled={!hits.length} onClick={() => go(-1)}>↑</button>
+          <button type="button" className="btn" title="Next match (Enter)" aria-label="Next match" disabled={!hits.length} onClick={() => go(1)}>↓</button>
+          {query && <span className="muted log-hits" aria-live="polite">{current >= 0 ? `${current + 1} of ${hits.length}` : hits.length ? `${hits.length} matches` : 'No matches'}</span>}
         </div>
         <span className="muted">{live.lines.length} {live.lines.length === 1 ? 'line' : 'lines'}</span>
         {reconnecting && <span className="muted">Reconnecting…</span>}
@@ -189,7 +272,12 @@ export default function Logs({ pod }: { pod: K8sObject }) {
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30
           setFrozen(stick.current ? null : (f) => f ?? latest.current)
         }}
-      >{lines.map((line, i) => <LogLine key={first + i} n={first + i + 1} text={line} />)}</pre>
+        tabIndex={0}
+      >{lines.map((line, i) => {
+        const here = byLine.get(first + i)
+        return <LogLine key={first + i} n={first + i + 1} text={line} hits={here}
+          current={here && currentHit?.line === first + i ? here.indexOf(currentHit) : -1} />
+      })}</pre>
         {frozen && (
           <button type="button" className="btn btn-primary logs-resume" onClick={resume}>
             ↓ {follow && !previous && !ended ? 'Resume stream' : 'Jump to end'}

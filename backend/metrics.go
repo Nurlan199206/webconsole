@@ -235,9 +235,13 @@ func (s *server) mayGet(ctx context.Context, ss session, resource, namespace, na
 }
 
 func (s *server) may(ctx context.Context, ss session, verb, resource, namespace, name string) (bool, error) {
+	return s.maySub(ctx, ss, verb, resource, "", namespace, name)
+}
+
+func (s *server) maySub(ctx context.Context, ss session, verb, resource, subresource, namespace, name string) (bool, error) {
 	body, err := json.Marshal(map[string]any{
 		"apiVersion": "authorization.k8s.io/v1", "kind": "SelfSubjectAccessReview",
-		"spec": map[string]any{"resourceAttributes": map[string]string{"verb": verb, "resource": resource, "namespace": namespace, "name": name}},
+		"spec": map[string]any{"resourceAttributes": map[string]string{"verb": verb, "resource": resource, "subresource": subresource, "namespace": namespace, "name": name}},
 	})
 	if err != nil {
 		return false, err
@@ -256,12 +260,12 @@ func (s *server) may(ctx context.Context, ss session, verb, resource, namespace,
 
 func (s *server) handleNodeMetrics(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("name")
-	s.serveMetrics(w, r, "nodes", "", name, func() map[string]string { return nodeQueries(name) })
+	s.serveMetrics(w, r, "nodes", "", name, func(context.Context, session) (map[string]string, error) { return nodeQueries(name), nil })
 }
 
 // handleClusterMetrics shows the whole cluster, so the user must be allowed to read nodes.
 func (s *server) handleClusterMetrics(w http.ResponseWriter, r *http.Request) {
-	s.serveMetrics(w, r, "nodes", "", "", clusterQueries)
+	s.serveMetrics(w, r, "nodes", "", "", func(context.Context, session) (map[string]string, error) { return clusterQueries(), nil })
 }
 
 // handlePodSparks gives the last hour of every pod of a project (or of all), for the pod list.
@@ -327,10 +331,12 @@ func (s *server) handlePodMetrics(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid name")
 		return
 	}
-	s.serveMetrics(w, r, "pods", namespace, name, func() map[string]string { return podQueries(namespace, name) })
+	s.serveMetrics(w, r, "pods", namespace, name, func(context.Context, session) (map[string]string, error) { return podQueries(namespace, name), nil })
 }
 
-func (s *server) serveMetrics(w http.ResponseWriter, r *http.Request, resource, namespace, name string, queries func() map[string]string) {
+// serveMetrics checks that the user may read the object and answers with the graphs of the queries.
+// The queries are made after that check: a workload needs a look at its pods first.
+func (s *server) serveMetrics(w http.ResponseWriter, r *http.Request, resource, namespace, name string, queries func(context.Context, session) (map[string]string, error)) {
 	_, ss, ok := s.currentSession(r)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "no active session")
@@ -358,6 +364,17 @@ func (s *server) serveMetrics(w http.ResponseWriter, r *http.Request, resource, 
 		writeJSON(w, http.StatusOK, map[string]any{"configured": false})
 		return
 	}
+	wanted, err := queries(r.Context(), ss)
+	if err != nil {
+		var denied *deniedError
+		if errors.As(err, &denied) {
+			writeError(w, http.StatusForbidden, denied.Error())
+			return
+		}
+		log.Printf("metrics: %v", err)
+		writeError(w, http.StatusBadGateway, "the cluster API server is unavailable")
+		return
+	}
 
 	var (
 		wg     sync.WaitGroup
@@ -366,7 +383,7 @@ func (s *server) serveMetrics(w http.ResponseWriter, r *http.Request, resource, 
 		failed error
 		end    = time.Now()
 	)
-	for key, query := range queries() {
+	for key, query := range wanted {
 		wg.Go(func() {
 			data, err := s.prometheus.queryRange(r.Context(), query, end, span.span, span.step)
 			mu.Lock()

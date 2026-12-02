@@ -5,7 +5,7 @@ import { formatCpu, formatMemory } from '../k8s'
 import { ErrorAlert, Loading } from './common'
 
 const REFRESH_MS = 30_000
-const HEIGHT = 56
+const HEIGHT = 80
 const ranges = [['1h', '1 hour'], ['6h', '6 hours'], ['24h', '24 hours']] as const
 
 interface Row {
@@ -43,6 +43,14 @@ export const clusterRows: Row[] = [
 export const podRows = (limits: { cpu: number; memory: number }): Row[] => [
   { title: 'CPU', series: one('cpu'), format: formatCpu, total: limits.cpu ? { value: limits.cpu, label: 'limit' } : undefined },
   { title: 'Memory', series: one('memory'), format: bytes, binary: true, total: limits.memory ? { value: limits.memory, label: 'limit' } : undefined },
+  { title: 'Filesystem', series: one('filesystem'), format: bytes, binary: true },
+  network,
+]
+
+/** The sum over all pods of a Deployment, StatefulSet or DaemonSet that exist now. */
+export const workloadRows: Row[] = [
+  { title: 'CPU', series: one('cpu'), format: formatCpu },
+  { title: 'Memory', series: one('memory'), format: bytes, binary: true },
   { title: 'Filesystem', series: one('filesystem'), format: bytes, binary: true },
   network,
 ]
@@ -87,7 +95,7 @@ export default function Utilization({ path, rows, unconfigured }: { path: string
       <ErrorAlert error={error} />
       {!metrics ? (!error && <Loading />)
         : !metrics.configured ? <p className="muted">Graphs need Prometheus: start the console with <code>-prometheus-url</code>.</p>
-        : <div className="util-rows">{rows.map((row) => <ChartRow key={row.title} row={row} metrics={metrics} />)}</div>}
+        : rows.map((row) => <ChartRow key={row.title} row={row} metrics={metrics} />)}
     </div>
   )
 }
@@ -120,7 +128,7 @@ function ChartRow({ row, metrics }: { row: Row; metrics: Metrics }) {
   }).filter(Boolean)
   const at = hover === undefined ? [] : lines.map((l) => nearest(l.points, hover, step))
   const hoverTime = at.find(Boolean)?.[0]
-  const ticks = [0, 1, 2].map((i) => start + ((end - start) * i) / 2)
+  const ticks = [0, 1, 2, 3, 4].map((i) => start + ((end - start) * i) / 4)
 
   return (
     <div className="util-row">

@@ -24,6 +24,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go srv.sessions.cleanupLoop(ctx, time.Minute)
+	go srv.forwards.janitor(ctx, srv.sessions, 20*time.Second)
 	go func() {
 		for range time.Tick(time.Minute) {
 			srv.attempts.cleanup()

@@ -5,10 +5,12 @@ import { useActions } from '../components/actions'
 import { Badge, ErrorAlert, Labels, Loading, Menu, ResourceLink, Status } from '../components/common'
 import Environment, { PodEnvironment } from '../components/Environment'
 import Logs from '../components/Logs'
-import Utilization, { nodeRows, podRows } from '../components/Utilization'
+import PortForward from '../components/PortForward'
+import PodScaler from '../components/PodScaler'
+import Utilization, { nodeRows, podRows, workloadRows } from '../components/Utilization'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
-import { useK8s, useTitle, useUsage } from '../hooks'
+import { useK8s, useMe, useTitle, useUsage } from '../hooks'
 import { age, eventTime, formatCpu, formatMemory, itemPath, labelSelector, listPath, listTitle, nodeStatus, parseQuantity, podStatus, selectorString, usageKey, type K8sObject, type ResourceDef } from '../k8s'
 import { byKey } from '../resourceDefs'
 import { parseYaml, toYaml } from '../yaml'
@@ -33,11 +35,12 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
   const actions = useActions(def, (deleted) => (deleted ? navigate(`/r/${def.key}`) : reload()))
   useTitle(`${name} · ${def.kind}`)
 
+  const { me } = useMe()
   const hasPods = ['deployments', 'statefulsets', 'daemonsets', 'replicasets', 'jobs', 'services', 'nodes'].includes(def.key)
   const hasEnvironment = ['deployments', 'statefulsets', 'daemonsets'].includes(def.key)
   const tabs = [
     ['details', 'Details'],
-    ...(def.key === 'pods' ? [['metrics', 'Metrics']] : []),
+    ...(def.key === 'pods' || isWorkload(def.key) ? [['metrics', 'Metrics']] : []),
     ['yaml', 'YAML'],
     ...(def.key === 'deployments' ? [['replicasets', 'ReplicaSets']] : []),
     ...(hasPods ? [['pods', 'Pods']] : []),
@@ -45,6 +48,7 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
     ...(def.key === 'pods' ? [['environment', 'Environment'], ['logs', 'Logs']] : []),
     ['events', 'Events'],
     ...(def.key === 'pods' ? [['terminal', 'Terminal']] : []),
+    ...(def.key === 'pods' && me.portForward ? [['portforward', 'Port forward']] : []),
   ]
   const tab = params.get('tab') ?? 'details'
   const status = obj && (def.key === 'pods' ? podStatus(obj) : def.key === 'nodes' ? nodeStatus(obj) : obj.status?.phase)
@@ -66,8 +70,9 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
       {!obj ? (!error && <Loading />) : (
         <Suspense fallback={<Loading />}>
           {tab === 'details' && def.key === 'nodes' && <Utilization path={`nodes/${encodeURIComponent(name)}`} rows={nodeRows} />}
-          {tab === 'details' && <Summary def={def} obj={obj} />}
+          {tab === 'details' && <Summary def={def} obj={obj} path={path} onChanged={reload} />}
           {tab === 'metrics' && def.key === 'pods' && <Utilization path={`pods/${encodeURIComponent(ns!)}/${encodeURIComponent(name)}`} rows={podRows(podLimits(obj))} />}
+          {tab === 'metrics' && isWorkload(def.key) && <Utilization path={`workloads/${encodeURIComponent(ns!)}/${def.key}/${encodeURIComponent(name)}`} rows={workloadRows} />}
           {tab === 'yaml' && <YamlTab path={path} initial={obj} />}
           {tab === 'replicasets' && def.key === 'deployments' && <ReplicaSetsTab obj={obj} />}
           {tab === 'pods' && hasPods && <PodsTab def={def} obj={obj} />}
@@ -75,12 +80,15 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
           {tab === 'environment' && def.key === 'pods' && <PodEnvironment pod={obj} />}
           {tab === 'logs' && def.key === 'pods' && <Logs pod={obj} />}
           {tab === 'terminal' && def.key === 'pods' && <Terminal pod={obj} />}
+          {tab === 'portforward' && def.key === 'pods' && me.portForward && <PortForward pod={obj} />}
           {tab === 'events' && <EventsTab def={def} obj={obj} />}
         </Suspense>
       )}
     </>
   )
 }
+
+const isWorkload = (key: string) => ['deployments', 'statefulsets', 'daemonsets'].includes(key)
 
 /** The sum of the limits; 0 when a container has none, as then there is no limit. */
 function podLimits(pod: K8sObject) {
@@ -103,7 +111,7 @@ function Fields({ items }: { items: [string, ReactNode][] }) {
   )
 }
 
-function Summary({ def, obj }: { def: ResourceDef; obj: K8sObject }) {
+function Summary({ def, obj, path, onChanged }: { def: ResourceDef; obj: K8sObject; path: string; onChanged: () => void }) {
   const m = obj.metadata
   // Same values as the list columns, except name, project and age.
   const columns = columnsFor(def, false).filter((c) => !['Name', 'Age'].includes(c.title))
@@ -125,6 +133,7 @@ function Summary({ def, obj }: { def: ResourceDef; obj: K8sObject }) {
   return (
     <>
       <Section title={`${def.kind} details`}>
+        {['deployments', 'statefulsets', 'replicasets'].includes(def.key) && <PodScaler obj={obj} path={path} onChanged={onChanged} />}
         {crd && <p><Link className="btn btn-primary" to={`/r/${obj.spec.group}:${version}:${obj.spec.names.plural}`}>View instances of {obj.spec.names.kind}</Link></p>}
         <Fields items={[
           ['Name', m.name],

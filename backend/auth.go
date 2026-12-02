@@ -198,7 +198,7 @@ func (s *server) writeMe(w http.ResponseWriter, r *http.Request, ss session) {
 	// isAdmin only controls what the UI shows; every endpoint checks again.
 	admin, _ := s.isClusterAdmin(r.Context(), ss)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"user": ss.user, "clusterName": s.cfg.ClusterName, "authMethod": ss.method, "isAdmin": admin,
+		"user": ss.user, "clusterName": s.cfg.ClusterName, "authMethod": ss.method, "isAdmin": admin, "portForward": s.cfg.PortForward,
 	})
 }
 

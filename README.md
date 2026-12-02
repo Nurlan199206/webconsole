@@ -51,6 +51,10 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Live CPU and memory of pods, containers and nodes (needs metrics-server).
 - Selectable color of buttons, menu highlights, the Overview and the login page, remembered in the browser.
 - Light and dark theme, following the system preference until chosen.
+- Pod count with ▲ ▼ arrows on the page of a Deployment, StatefulSet or ReplicaSet, and a Metrics tab of a Deployment,
+  StatefulSet or DaemonSet (the sum over its pods).
+- Search in the log with highlighting, "next/previous match" and Ctrl+F.
+- Port forwarding from a pod to a local port (off by default, see below).
 - Deployment actions as in the OpenShift console (autoscaler, disruption budget, storage, update strategy,
   resource limits, health checks, labels, annotations) and ReplicaSets and Environment tabs.
 - Environment variables of StatefulSets and DaemonSets are edited the same way.
@@ -66,7 +70,8 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Scale, restart, cordon/uncordon, suspend and manually run CronJobs.
 - Pod logs with line numbers and a "Resume stream" button (follow, previous; white on black, six color pairs to choose from) and a terminal in the container.
 
-Lists are refreshed by polling (every 5 s, less often when slow), not by watch.
+Lists are kept current by a watch (changes arrive at once); where the user may not watch, or the watch fails, they are
+re-read every 5 s. A page with a list holds one open connection for the watch (see HTTPS below).
 JSON replies are gzipped. The log view keeps the last 10 000 lines (or 1 MB); lines keep their numbers.
 
 With several users prefer HTTPS: browsers then use HTTP/2, while plain HTTP allows only six connections per
@@ -139,6 +144,15 @@ An Ingress must pass the original `Host` header and support WebSocket.
 See [`nginx/webconsole.conf`](nginx/webconsole.conf): TLS, WebSocket and unbuffered logs. The console must be
 served from the root of a (sub)domain; a sub-URL is not supported.
 
+## Port forwarding
+
+Start the console with `-port-forward`. The Port forward tab of a pod then opens a port on **127.0.0.1 of the host that
+runs the console** and carries every connection to it to a port of the pod, as `kubectl port-forward` does.
+It is meant for a console running on your own machine: in a container or a cluster the port is not reachable from
+outside, and anybody on the host can use an open port without signing in. The user needs the right to `create`
+`pods/portforward`; forwards close when stopped, on sign-out or when the session ends (at most 10 per session).
+The API server must support port forwarding over WebSocket (Kubernetes 1.31+; tested on 1.34).
+
 ## Graphs (Prometheus)
 
 Start the console with the address of Prometheus, for example
@@ -146,7 +160,7 @@ Start the console with the address of Prometheus, for example
 querier of OpenShift does), add `-prometheus-token-file` and `-prometheus-ca-file`.
 
 Prometheus does not check Kubernetes permissions, so the browser cannot send queries: the console shows the graphs of
-a node or pod only to users who may `get` it, and runs its own fixed queries. The node graphs need node-exporter
+a node, pod or workload only to users who may `get` it (a workload also needs `list` of its pods), and runs its own fixed queries. The node graphs need node-exporter
 (`node_uname_info` must carry the node's host name); the pod graphs need the cAdvisor metrics. With containerd
 (k3s) cAdvisor reports no filesystem usage of containers, so that graph stays empty.
 
@@ -179,7 +193,14 @@ make run-backend API=https://<api>:6443 CA=ca.crt
 make run-frontend   # http://localhost:5173
 make test
 make test-ldap      # needs Docker
+make e2e            # smoke tests in a browser against a running console and a cluster
 ```
+
+`make e2e` needs `E2E_URL` (the console) and `E2E_TOKEN` (a token with cluster-admin rights), for example
+`E2E_URL=http://127.0.0.1:9000 E2E_TOKEN=$(kubectl -n webconsole create token console-admin) make e2e`.
+It creates the project `e2e-smoke` with a Deployment, signs in, filters a list (and checks that a new pod appears
+without a reload), opens YAML, changes the pod count, opens the Metrics tab, searches the log, forwards a port, and then
+deletes the project. The first run needs `npx playwright install chromium`.
 
 ## Options
 
@@ -194,6 +215,7 @@ make test-ldap      # needs Docker
 | `-cluster-name` | `WEBCONSOLE_CLUSTER_NAME` | `kubernetes` |
 | `-data-dir` | `WEBCONSOLE_DATA_DIR` | `data` (`/data` in the image) |
 | `-impersonator-token-file` | `WEBCONSOLE_IMPERSONATOR_TOKEN_FILE` | none (LDAP sign-in unavailable) |
+| `-port-forward` | `WEBCONSOLE_PORT_FORWARD` | `false` |
 | `-prometheus-url` | `WEBCONSOLE_PROMETHEUS_URL` | none (no graphs) |
 | `-prometheus-token-file` | `WEBCONSOLE_PROMETHEUS_TOKEN_FILE` | none |
 | `-prometheus-ca-file` | `WEBCONSOLE_PROMETHEUS_CA_FILE` | system roots |

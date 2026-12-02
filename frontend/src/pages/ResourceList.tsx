@@ -6,7 +6,7 @@ import ManageColumns from '../components/ManageColumns'
 import { ErrorAlert, Loading, Menu } from '../components/common'
 import { Table, type Column } from '../components/Table'
 import { additionalColumnsFor, columnsFor } from '../columns'
-import { useK8s, usePodSparks, useProject, useTitle, useUsage } from '../hooks'
+import { usePodSparks, useProject, useTitle, useUsage, useWatchedList } from '../hooks'
 import { eventTime, listPath, listTitle, type K8sObject, type ResourceDef } from '../k8s'
 import { useResourceDef } from './useResourceDef'
 
@@ -26,7 +26,7 @@ function List({ def }: { def: ResourceDef }) {
   const title = listTitle(def)
   useTitle(title)
 
-  const { data, error, loading, reload } = useK8s<{ items: K8sObject[] }>(listPath(def, ns))
+  const { data, error, loading, reload } = useWatchedList(listPath(def, ns))
   const actions = useActions(def, reload)
   const usage = useUsage(def.key, ns)
   const sparks = usePodSparks(def.key === 'pods', ns)

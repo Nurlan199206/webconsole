@@ -3,6 +3,8 @@ export interface Me {
   clusterName: string
   authMethod: 'token' | 'ldap'
   isAdmin: boolean
+  /** the console may open ports of its host that lead to pods */
+  portForward?: boolean
 }
 
 export interface Providers {
@@ -116,3 +118,18 @@ export const strategicPatch = (path: string, body: unknown) => send('PATCH', pat
 export const jsonPatch = (path: string, ops: unknown[]) => send('PATCH', path, ops, 'application/json-patch+json')
 export const mergePatch = (path: string, body: unknown) => send('PATCH', path, body, 'application/merge-patch+json')
 export const remove = (path: string) => send('DELETE', path, { propagationPolicy: 'Background' })
+
+export interface Forward {
+  id: string
+  namespace: string
+  pod: string
+  port: number
+  localPort: number
+  address: string
+  created: string
+}
+
+export const listForwards = () => api<{ enabled: boolean; items: Forward[] }>('portforward')
+export const startForward = (body: { namespace: string; pod: string; port: number; localPort?: number }) =>
+  api<Forward>('portforward', json('POST', body))
+export const stopForward = (id: string) => api<void>(`portforward/${id}`, { method: 'DELETE' })

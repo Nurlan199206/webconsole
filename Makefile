@@ -1,6 +1,6 @@
 IMAGE ?= webconsole:latest
 
-.PHONY: build test test-ldap docker run-backend run-frontend
+.PHONY: build test e2e test-ldap docker run-backend run-frontend
 
 build:            ## binary with embedded frontend (needs Go and Node)
 	cd frontend && npm ci && npm run build
@@ -9,6 +9,9 @@ build:            ## binary with embedded frontend (needs Go and Node)
 test:
 	cd backend && go vet ./... && go test ./...
 	cd frontend && npm test && npx tsc --noEmit
+
+e2e:              ## E2E_URL=http://127.0.0.1:9000 E2E_TOKEN=<token> make e2e
+	cd frontend && npm run e2e
 
 docker:           ## build without local Go and Node
 	docker build -t $(IMAGE) .

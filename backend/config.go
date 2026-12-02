@@ -30,8 +30,10 @@ type Config struct {
 	PrometheusURL       string
 	PrometheusTokenFile string
 	PrometheusCAFile    string
-	SessionTTL          time.Duration
-	IdleTimeout         time.Duration
+	// PortForward lets users open local ports of the console host that lead to pods.
+	PortForward bool
+	SessionTTL  time.Duration
+	IdleTimeout time.Duration
 }
 
 func env(name, def string) string {
@@ -61,6 +63,7 @@ func loadConfig() (Config, error) {
 	flag.StringVar(&c.PrometheusURL, "prometheus-url", env("WEBCONSOLE_PROMETHEUS_URL", ""), "Prometheus URL, for the graphs of nodes and pods")
 	flag.StringVar(&c.PrometheusTokenFile, "prometheus-token-file", env("WEBCONSOLE_PROMETHEUS_TOKEN_FILE", ""), "bearer token for Prometheus")
 	flag.StringVar(&c.PrometheusCAFile, "prometheus-ca-file", env("WEBCONSOLE_PROMETHEUS_CA_FILE", ""), "CA certificate of Prometheus (PEM)")
+	flag.BoolVar(&c.PortForward, "port-forward", envBool("WEBCONSOLE_PORT_FORWARD"), "allow port forwarding to pods (opens ports on 127.0.0.1 of the console host)")
 	flag.DurationVar(&c.SessionTTL, "session-ttl", 12*time.Hour, "maximum session lifetime")
 	flag.DurationVar(&c.IdleTimeout, "idle-timeout", 2*time.Hour, "end the session after inactivity")
 	flag.Parse()

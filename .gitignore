@@ -6,3 +6,5 @@ bin/
 *.key
 *.token
 backend/data
+frontend/test-results/
+frontend/playwright-report/

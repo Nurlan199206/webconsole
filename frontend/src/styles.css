@@ -338,16 +338,13 @@ input:not([type=checkbox]) { min-width: 0; }
 :root[data-theme=dark] { --series-0: #3987e5; --series-1: #d95926; }
 .util-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .util-head h2 { margin: 0; }
-/* Compact: charts sit in a grid, two or three per line, the title and value above each. */
-.util-head { margin-bottom: 10px; }
-.util-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px 24px; }
-.util-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.util-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; }
-.util-label > b { margin-right: auto; }
-.util-chart { position: relative; min-width: 0; margin-top: 12px; }
+.util-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--border); }
+.util-head + .util-row { margin-top: 14px; }
+.util-label { display: flex; flex-direction: column; gap: 3px; }
+.util-chart { position: relative; min-width: 0; }
 .util-chart svg { display: block; overflow: visible; touch-action: none; }
-.util-max { position: absolute; right: 0; top: -15px; font-size: 11px; line-height: 14px; }
-.util-empty { height: 66px; display: grid; place-items: center; }
+.util-max { font-size: 11px; line-height: 14px; }
+.util-empty { height: 94px; display: grid; place-items: center; }
 .util-times { display: flex; justify-content: space-between; font-size: 11px; margin-top: 2px; }
 .util-grid { stroke: var(--border); stroke-width: 1; }
 .util-s0 { --series: var(--series-0); }
@@ -361,6 +358,7 @@ input:not([type=checkbox]) { min-width: 0; }
 .util-legend > span, .util-tip > span { display: inline-flex; align-items: center; gap: 5px; }
 .util-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--series); }
 .util-tip { position: absolute; top: 14px; z-index: 5; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; background: var(--raised); border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,.2); pointer-events: none; white-space: nowrap; font-size: 13px; }
+@media (max-width: 700px) { .util-row { grid-template-columns: 1fr; gap: 6px; } }
 
 .usage-cell { display: inline-flex; align-items: center; gap: 8px; }
 .spark { flex: none; display: block; }
@@ -371,3 +369,25 @@ input:not([type=checkbox]) { min-width: 0; }
 .attention { list-style: none; margin: 0; padding: 0; }
 .attention li { display: flex; align-items: center; gap: 12px; padding: 5px 0; flex-wrap: wrap; }
 .busy-node { display: grid; grid-template-columns: minmax(120px, 1fr) auto minmax(80px, 2fr) 4ch auto minmax(80px, 2fr) 4ch; align-items: center; gap: 10px; padding: 5px 0; }
+
+/* pod count with arrows, as in the OpenShift console */
+.pod-scaler { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.scaler-ring { position: relative; width: 136px; height: 136px; flex: none; }
+.ring-track { stroke: var(--border); }
+.ring-fill { stroke: var(--good); transition: stroke-dasharray .3s; }
+.ring-fill.busy { stroke: var(--primary); }
+.scaler-count { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.scaler-count b { font-size: 36px; font-weight: 500; }
+.scaler-count span { font-size: 13px; color: var(--muted); }
+.scaler-buttons { display: flex; flex-direction: column; gap: 10px; }
+.scaler-buttons .btn-icon { padding: 4px 8px; line-height: 0; color: var(--primary); }
+.scaler-buttons .btn-icon:disabled { color: var(--muted); cursor: default; }
+
+/* search in the log */
+.log-search { display: flex; align-items: center; gap: 4px; }
+.log-search input { width: 220px; }
+.log-search .btn { padding: 4px 9px; }
+.log-search .btn[aria-pressed=true] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.log-hits { min-width: 70px; }
+.logs mark { background: #ffe066; color: #151515; border-radius: 2px; padding: 0 1px; }
+.logs mark.current { background: #ff9d3b; outline: 2px solid #ff9d3b; }

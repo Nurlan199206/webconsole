@@ -107,3 +107,11 @@ func (s *sessionStore) cleanupLoop(ctx context.Context, every time.Duration) {
 		}
 	}
 }
+
+// alive tells whether the session still exists, without counting as activity.
+func (s *sessionStore) alive(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ss, ok := s.m[id]
+	return ok && !s.expired(ss, s.now())
+}
