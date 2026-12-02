@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { Badge, Labels, ResourceLink, Status } from './components/common'
 import type { Column } from './components/Table'
 import type { Usage } from './hooks'
+import type { PodSparks } from './api'
+import Spark from './components/Spark'
 import { age, detailsUrl, eventTime, formatCpu, formatMemory, nodeRoles, nodeStatus, parseQuantity, podStatus, restarts, routeStatus, routeUrl, usageKey, type K8sObject, type ResourceDef } from './k8s'
 
 type Col = Column<K8sObject>
@@ -176,9 +178,11 @@ export function additionalColumnsFor(def: ResourceDef): Col[] {
 }
 
 /** Live CPU and memory; for nodes also the share of what can be allocated. */
-function usageColumns(def: ResourceDef, usage: Usage): Col[] {
+function usageColumns(def: ResourceDef, usage: Usage, sparks?: PodSparks): Col[] {
   const column = (title: string, key: 'cpu' | 'memory', format: (v: number) => string): Col => {
-    const get = (o: K8sObject) => usage.items.get(usageKey(o.metadata.namespace, o.metadata.name))?.[key]
+    const graphOf = (o: K8sObject) => (def.key === 'pods' ? sparks?.[key]?.[`${o.metadata.namespace}/${o.metadata.name}`] : undefined)
+    // Without metrics-server the last sample of the graph is the best number there is.
+    const get = (o: K8sObject) => usage.items.get(usageKey(o.metadata.namespace, o.metadata.name))?.[key] ?? graphOf(o)?.at(-1)?.[1]
     return {
       title,
       sort: (o) => get(o) ?? -1,
@@ -186,15 +190,20 @@ function usageColumns(def: ResourceDef, usage: Usage): Col[] {
         const value = get(o)
         if (value === undefined) return <span title={usage.error ? `Metrics unavailable: ${usage.error.message}` : 'No data yet'}>—</span>
         const total = def.key === 'nodes' ? parseQuantity(o.status?.allocatable?.[key]) : 0
-        return <span className="nowrap">{format(value)}{total > 0 && ` (${Math.round((value / total) * 100)}%)`}</span>
+        return (
+          <span className="nowrap usage-cell">
+            {format(value)}{total > 0 && ` (${Math.round((value / total) * 100)}%)`}
+            {sparks && <Spark points={graphOf(o)} format={format} label={title} />}
+          </span>
+        )
       },
     }
   }
   return [column('CPU', 'cpu', formatCpu), column('Memory', 'memory', formatMemory)]
 }
 
-export function columnsFor(def: ResourceDef, showNamespace: boolean, usage?: Usage): Col[] {
+export function columnsFor(def: ResourceDef, showNamespace: boolean, usage?: Usage, sparks?: PodSparks): Col[] {
   const ns = showNamespace && def.namespaced ? [nsColumn] : []
   if (def.key === 'events') return [...ns, ...eventColumns]
-  return [nameColumn(def), ...ns, ...(extra[def.key] ?? []), ...(usage ? usageColumns(def, usage) : []), ageColumn]
+  return [nameColumn(def), ...ns, ...(extra[def.key] ?? []), ...(usage ? usageColumns(def, usage, sparks) : []), ageColumn]
 }

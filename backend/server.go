@@ -102,6 +102,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /api/settings/ldap", s.requireAdmin(s.handleGetLDAP))
 	mux.HandleFunc("PUT /api/settings/ldap", s.requireAdmin(s.handlePutLDAP))
 	mux.HandleFunc("POST /api/settings/ldap/test", s.requireAdmin(s.handleTestLDAP))
+	mux.HandleFunc("GET /api/metrics/pod-sparks", s.handlePodSparks)
 	mux.HandleFunc("GET /api/metrics/cluster", s.handleClusterMetrics)
 	mux.HandleFunc("GET /api/metrics/nodes/{name}", s.handleNodeMetrics)
 	mux.HandleFunc("GET /api/metrics/pods/{namespace}/{name}", s.handlePodMetrics)

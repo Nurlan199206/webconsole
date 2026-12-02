@@ -58,8 +58,13 @@ type series struct {
 	Points [][2]float64 `json:"points"` // Unix seconds and value
 }
 
-func (p *prometheus) queryRange(ctx context.Context, query string, end time.Time, span, step time.Duration) (series, error) {
-	out := series{Points: [][2]float64{}}
+type promResult struct {
+	Metric map[string]string `json:"metric"`
+	Values [][2]any          `json:"values"`
+}
+
+// rangeResults runs a range query and returns every series of the answer.
+func (p *prometheus) rangeResults(ctx context.Context, query string, end time.Time, span, step time.Duration) ([]promResult, error) {
 	form := url.Values{
 		"query": {query},
 		"start": {strconv.FormatInt(end.Add(-span).Unix(), 10)},
@@ -68,48 +73,76 @@ func (p *prometheus) queryRange(ctx context.Context, query string, end time.Time
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.url.JoinPath("/api/v1/query_range").String(), strings.NewReader(form.Encode()))
 	if err != nil {
-		return out, err
+		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if p.tokenFile != "" { // re-read every time: projected tokens rotate
 		token, err := os.ReadFile(p.tokenFile)
 		if err != nil {
-			return out, err
+			return nil, err
 		}
 		req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(string(token)))
 	}
 	resp, err := p.client.Do(req)
 	if err != nil {
-		return out, err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return out, fmt.Errorf("Prometheus replied %s", resp.Status)
+		return nil, fmt.Errorf("Prometheus replied %s", resp.Status)
 	}
 	var body struct {
 		Data struct {
-			Result []struct {
-				Values [][2]any `json:"values"`
-			} `json:"result"`
+			Result []promResult `json:"result"`
 		} `json:"data"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&body); err != nil {
-		return out, err
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(&body); err != nil {
+		return nil, err
 	}
-	if len(body.Data.Result) == 0 {
-		return out, nil
-	}
-	// Every query aggregates into a single series.
-	for _, v := range body.Data.Result[0].Values {
+	return body.Data.Result, nil
+}
+
+// samples reads the points of a series. NaN and Inf cannot be written as JSON.
+func samples(values [][2]any) [][2]float64 {
+	out := make([][2]float64, 0, len(values))
+	for _, v := range values {
 		t, ok := v[0].(float64)
 		s, ok2 := v[1].(string)
 		n, err := strconv.ParseFloat(s, 64)
-		// NaN and Inf cannot be written as JSON.
 		if ok && ok2 && err == nil && n-n == 0 {
-			out.Points = append(out.Points, [2]float64{t, n})
+			out = append(out, [2]float64{t, n})
 		}
 	}
+	return out
+}
+
+func (p *prometheus) queryRange(ctx context.Context, query string, end time.Time, span, step time.Duration) (series, error) {
+	out := series{Points: [][2]float64{}}
+	results, err := p.rangeResults(ctx, query, end, span, step)
+	// Every query aggregates into a single series.
+	if err != nil || len(results) == 0 {
+		return out, err
+	}
+	out.Points = samples(results[0].Values)
 	return out, nil
+}
+
+// maxSparkSeries bounds the answer of a cluster with very many pods.
+const maxSparkSeries = 3000
+
+// queryRangeByPod returns one series per pod, keyed "namespace/pod".
+func (p *prometheus) queryRangeByPod(ctx context.Context, query string, end time.Time, span, step time.Duration) (map[string][][2]float64, error) {
+	results, err := p.rangeResults(ctx, query, end, span, step)
+	out := map[string][][2]float64{}
+	for _, r := range results {
+		if len(out) >= maxSparkSeries {
+			break
+		}
+		if r.Metric["pod"] != "" {
+			out[r.Metric["namespace"]+"/"+r.Metric["pod"]] = samples(r.Values)
+		}
+	}
+	return out, err
 }
 
 // Names go into PromQL strings, so only what Kubernetes allows is accepted.
@@ -184,11 +217,27 @@ var metricRanges = map[string]struct{ span, step time.Duration }{
 	"24h": {24 * time.Hour, 12 * time.Minute},
 }
 
+// podSparkQueries: the usage of every pod, for the small graphs of the pod list.
+func podSparkQueries(namespace string) map[string]string {
+	selector := `{container!="",container!="POD"}`
+	if namespace != "" {
+		selector = fmt.Sprintf(`{namespace="%s",container!="",container!="POD"}`, namespace)
+	}
+	return map[string]string{
+		"cpu":    `sum by (namespace, pod) (rate(container_cpu_usage_seconds_total` + selector + `[5m]))`,
+		"memory": `sum by (namespace, pod) (container_memory_working_set_bytes` + selector + `)`,
+	}
+}
+
 // mayGet asks the API server whether the user may read the object.
 func (s *server) mayGet(ctx context.Context, ss session, resource, namespace, name string) (bool, error) {
+	return s.may(ctx, ss, "get", resource, namespace, name)
+}
+
+func (s *server) may(ctx context.Context, ss session, verb, resource, namespace, name string) (bool, error) {
 	body, err := json.Marshal(map[string]any{
 		"apiVersion": "authorization.k8s.io/v1", "kind": "SelfSubjectAccessReview",
-		"spec": map[string]any{"resourceAttributes": map[string]string{"verb": "get", "resource": resource, "namespace": namespace, "name": name}},
+		"spec": map[string]any{"resourceAttributes": map[string]string{"verb": verb, "resource": resource, "namespace": namespace, "name": name}},
 	})
 	if err != nil {
 		return false, err
@@ -213,6 +262,63 @@ func (s *server) handleNodeMetrics(w http.ResponseWriter, r *http.Request) {
 // handleClusterMetrics shows the whole cluster, so the user must be allowed to read nodes.
 func (s *server) handleClusterMetrics(w http.ResponseWriter, r *http.Request) {
 	s.serveMetrics(w, r, "nodes", "", "", clusterQueries)
+}
+
+// handlePodSparks gives the last hour of every pod of a project (or of all), for the pod list.
+// The user must be allowed to list the pods there: the same right as for the list itself.
+func (s *server) handlePodSparks(w http.ResponseWriter, r *http.Request) {
+	_, ss, ok := s.currentSession(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "no active session")
+		return
+	}
+	namespace := r.URL.Query().Get("namespace")
+	if namespace != "" && !objectName.MatchString(namespace) {
+		writeError(w, http.StatusBadRequest, "invalid name")
+		return
+	}
+	allowed, err := s.may(r.Context(), ss, "list", "pods", namespace, "")
+	if err != nil {
+		log.Printf("metrics access review: %v", err)
+		writeError(w, http.StatusBadGateway, "the cluster API server is unavailable")
+		return
+	}
+	if !allowed {
+		writeError(w, http.StatusForbidden, "you are not allowed to list these pods")
+		return
+	}
+	if s.prometheus == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"configured": false})
+		return
+	}
+	const span, step = time.Hour, 2 * time.Minute
+	var (
+		wg     sync.WaitGroup
+		mu     sync.Mutex
+		result = map[string]map[string][][2]float64{}
+		failed error
+		end    = time.Now()
+	)
+	for key, query := range podSparkQueries(namespace) {
+		wg.Go(func() {
+			data, err := s.prometheus.queryRangeByPod(r.Context(), query, end, span, step)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				failed = err
+			}
+			result[key] = data
+		})
+	}
+	wg.Wait()
+	if failed != nil {
+		log.Printf("Prometheus: %v", failed)
+		writeError(w, http.StatusBadGateway, "Prometheus is unavailable")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"configured": true, "start": end.Add(-span).Unix(), "end": end.Unix(), "step": int(step.Seconds()), "cpu": result["cpu"], "memory": result["memory"],
+	})
 }
 
 func (s *server) handlePodMetrics(w http.ResponseWriter, r *http.Request) {

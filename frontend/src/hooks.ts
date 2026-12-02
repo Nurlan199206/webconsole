@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { k8s, type Me } from './api'
+import { getPodSparks, k8s, type Me, type PodSparks } from './api'
 import { usageByName, type PodOrNodeUsage } from './k8s'
 
 export interface Fetched<T> {
@@ -65,6 +65,29 @@ export function useUsage(resource: string, ns?: string): Usage | undefined {
   const { data, error } = useK8s<{ items: unknown[] }>(path, 15000)
   const items = useMemo(() => usageByName(data?.items ?? []), [data])
   return path ? { items, error } : undefined
+}
+
+/** Small graphs for the pod list. Quiet on purpose: without Prometheus or the right to read it, the list just has no graphs. */
+export function usePodSparks(enabled: boolean, ns: string): PodSparks | undefined {
+  const [sparks, setSparks] = useState<{ ns: string; data: PodSparks }>()
+  useEffect(() => {
+    if (!enabled) return
+    const ctrl = new AbortController()
+    let timer: number | undefined
+    const run = async () => {
+      if (!document.hidden) {
+        try {
+          const data = await getPodSparks(ns, ctrl.signal)
+          if (ctrl.signal.aborted) return
+          setSparks({ ns, data })
+        } catch { if (ctrl.signal.aborted) return }
+      }
+      timer = window.setTimeout(run, 60_000)
+    }
+    run()
+    return () => { ctrl.abort(); clearTimeout(timer) }
+  }, [enabled, ns])
+  return enabled && sparks?.ns === ns && sparks.data.configured ? sparks.data : undefined
 }
 
 export const MeContext = createContext<{ me: Me; signOut: () => void }>(null!)

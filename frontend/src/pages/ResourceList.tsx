@@ -6,7 +6,7 @@ import ManageColumns from '../components/ManageColumns'
 import { ErrorAlert, Loading, Menu } from '../components/common'
 import { Table, type Column } from '../components/Table'
 import { additionalColumnsFor, columnsFor } from '../columns'
-import { useK8s, useProject, useTitle, useUsage } from '../hooks'
+import { useK8s, usePodSparks, useProject, useTitle, useUsage } from '../hooks'
 import { eventTime, listPath, listTitle, type K8sObject, type ResourceDef } from '../k8s'
 import { useResourceDef } from './useResourceDef'
 
@@ -29,6 +29,7 @@ function List({ def }: { def: ResourceDef }) {
   const { data, error, loading, reload } = useK8s<{ items: K8sObject[] }>(listPath(def, ns))
   const actions = useActions(def, reload)
   const usage = useUsage(def.key, ns)
+  const sparks = usePodSparks(def.key === 'pods', ns)
   const [prefs, setPrefs] = useState(() => loadPrefs(def.key))
   const [order, setOrder] = useState(() => loadOrder(def.key))
   const [widths, setWidths] = useState(() => loadWidths(def.key))
@@ -43,7 +44,7 @@ function List({ def }: { def: ResourceDef }) {
   if (def.key === 'events') items.sort((a, b) => eventTime(b).localeCompare(eventTime(a)))
 
   // Additional columns go before Age, as in the OpenShift console.
-  const defaults = columnsFor(def, !ns, usage)
+  const defaults = columnsFor(def, !ns, usage, sparks)
   const additional = additionalColumnsFor(def)
   const ageAt = defaults.findIndex((c) => c.title === 'Age')
   const all = ageAt < 0 ? [...defaults, ...additional] : [...defaults.slice(0, ageAt), ...additional, ...defaults.slice(ageAt)]

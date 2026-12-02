@@ -55,10 +55,15 @@ func TestMetrics(t *testing.T) {
 	if resp, body := do(t, http.MethodGet, ts.URL+"/api/metrics/cluster", "", cookie, nil); resp.StatusCode != http.StatusOK || !strings.Contains(body, `"cpuRequests"`) {
 		t.Fatalf("cluster metrics: %d %s", resp.StatusCode, body)
 	}
+	if resp, body := do(t, http.MethodGet, ts.URL+"/api/metrics/pod-sparks?namespace=demo", "", cookie, nil); resp.StatusCode != http.StatusOK || !strings.Contains(body, `"cpu"`) {
+		t.Fatalf("pod sparks: %d %s", resp.StatusCode, body)
+	}
 	for path, want := range map[string]int{
-		"/api/metrics/pods/secret-ns/web":      http.StatusForbidden,
-		`/api/metrics/pods/demo/a%22%7D`:       http.StatusBadRequest, // a"}
-		`/api/metrics/nodes/x%22%7D%20or%20up`: http.StatusBadRequest,
+		"/api/metrics/pod-sparks?namespace=secret-ns": http.StatusForbidden,
+		`/api/metrics/pod-sparks?namespace=a%22%7D`:   http.StatusBadRequest,
+		"/api/metrics/pods/secret-ns/web":             http.StatusForbidden,
+		`/api/metrics/pods/demo/a%22%7D`:              http.StatusBadRequest, // a"}
+		`/api/metrics/nodes/x%22%7D%20or%20up`:        http.StatusBadRequest,
 	} {
 		if resp, _ := do(t, http.MethodGet, ts.URL+path, "", cookie, nil); resp.StatusCode != want {
 			t.Errorf("%s: %d, want %d", path, resp.StatusCode, want)

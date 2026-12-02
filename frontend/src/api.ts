@@ -75,6 +75,18 @@ export interface Metrics {
   series?: Record<string, { points: [number, number][] }>
 }
 
+export interface PodSparks {
+  /** false: the console has no Prometheus */
+  configured: boolean
+  /** by "namespace/pod": the last hour, one sample per couple of minutes */
+  cpu?: Record<string, [number, number][]>
+  memory?: Record<string, [number, number][]>
+}
+
+/** The recent usage of every pod of a project ('' is all), for the small graphs of the pod list. */
+export const getPodSparks = (namespace: string, signal?: AbortSignal) =>
+  api<PodSparks>(`metrics/pod-sparks?namespace=${encodeURIComponent(namespace)}`, { signal })
+
 /** path: "nodes/<name>" or "pods/<namespace>/<name>" */
 export const getMetrics = (path: string, range: string, signal?: AbortSignal) =>
   api<Metrics>(`metrics/${path}?range=${range}`, { signal })
