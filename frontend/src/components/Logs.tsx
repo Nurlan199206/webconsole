@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { k8sRaw } from '../api'
 import type { K8sObject } from '../k8s'
-import { emptyLog, logBuffer } from '../logBuffer'
+import { emptyLog, logBuffer, type LogView } from '../logBuffer'
 import { loadLogColors, logPalettes, saveLogColors, type LogColors } from '../logColors'
 import { ErrorAlert } from './common'
 import { containerNames } from './containers'
@@ -18,14 +18,18 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const [follow, setFollow] = useState(true)
   const [previous, setPrevious] = useState(false)
   const [wrap, setWrap] = useState(false)
-  const [{ first, lines }, setView] = useState(emptyLog)
+  const [live, setView] = useState(emptyLog)
+  // While the user reads above the end, the screen keeps this snapshot: the stream goes on behind it.
+  const [frozen, setFrozen] = useState<LogView | null>(null)
+  const latest = useRef(live)
+  latest.current = live
+  const { first, lines } = frozen ?? live
   const [error, setError] = useState<Error>()
   const [ended, setEnded] = useState(false)
   const box = useRef<HTMLPreElement>(null)
   const stick = useRef(true)
   // The height at the last scroll event: a scroll caused by new or trimmed lines is not the user's.
   const lastHeight = useRef(0)
-  const [scrolledUp, setScrolledUp] = useState(false)
   const expand = useExpand(true)
   const [colors, setColors] = useState(loadLogColors)
   const changeColors = (next: LogColors) => { setColors(next); saveLogColors(next) }
@@ -38,7 +42,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
     setError(undefined)
     setEnded(false)
     stick.current = true
-    setScrolledUp(false)
+    setFrozen(null)
     const query = new URLSearchParams({ container, tailLines: '1000', follow: String(follow && !previous), previous: String(previous) })
     ;(async () => {
       try {
@@ -65,17 +69,17 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   useEffect(() => {
     if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight
     if (box.current) lastHeight.current = box.current.scrollHeight
-  }, [lines])
+  }, [lines, frozen])
 
   const resume = () => {
     stick.current = true
-    setScrolledUp(false)
+    setFrozen(null)
     if (box.current) box.current.scrollTop = box.current.scrollHeight
   }
 
   const download = () => {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([lines.map((l) => `${l}\n`).join('')], { type: 'text/plain' }))
+    a.href = URL.createObjectURL(new Blob([live.lines.map((l) => `${l}\n`).join('')], { type: 'text/plain' }))
     a.download = `${name}-${container}.log`
     a.click()
     URL.revokeObjectURL(a.href)
@@ -96,10 +100,10 @@ export default function Logs({ pod }: { pod: K8sObject }) {
               style={{ background: c.background, color: c.text }} onClick={() => changeColors(c)}>Aa</button>
           ))}
         </div>
-        <span className="muted">{lines.length} {lines.length === 1 ? 'line' : 'lines'}</span>
+        <span className="muted">{live.lines.length} {live.lines.length === 1 ? 'line' : 'lines'}</span>
         {ended && <span className="muted">End of stream</span>}
         <div className="toolbar-right">
-          <button className="btn" onClick={download} disabled={!lines.length}>Download</button>
+          <button className="btn" onClick={download} disabled={!live.lines.length}>Download</button>
           {expand.button}
         </div>
       </div>
@@ -114,12 +118,13 @@ export default function Logs({ pod }: { pod: K8sObject }) {
           // The content changed (lines added, old ones dropped): the browser moved the scroll, not the user.
           if (el.scrollHeight !== lastHeight.current) { lastHeight.current = el.scrollHeight; return }
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30
-          setScrolledUp(!stick.current)
+          setFrozen(stick.current ? null : (f) => f ?? latest.current)
         }}
       >{lines.map((line, i) => <LogLine key={first + i} n={first + i + 1} text={line} />)}</pre>
-        {scrolledUp && (
+        {frozen && (
           <button type="button" className="btn btn-primary logs-resume" onClick={resume}>
             ↓ {follow && !previous && !ended ? 'Resume stream' : 'Jump to end'}
+            {live.first + live.lines.length > first + lines.length && ` (${live.first + live.lines.length - first - lines.length} new)`}
           </button>
         )}
       </div>
