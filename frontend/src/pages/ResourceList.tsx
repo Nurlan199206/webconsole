@@ -21,15 +21,12 @@ export default function ResourceList() {
 function List({ def }: { def: ResourceDef }) {
   const { ns } = useProject()
   const [params, setParams] = useSearchParams()
-  const [selector, setSelector] = useState(params.get('selector') ?? '')
   const navigate = useNavigate()
   const filter = params.get('q') ?? ''
-  const applied = params.get('selector') ?? ''
   const title = listTitle(def)
   useTitle(title)
 
-  const query = applied ? `?labelSelector=${encodeURIComponent(applied)}` : ''
-  const { data, error, loading, reload } = useK8s<{ items: K8sObject[] }>(listPath(def, ns) + query)
+  const { data, error, loading, reload } = useK8s<{ items: K8sObject[] }>(listPath(def, ns))
   const actions = useActions(def, reload)
   const usage = useUsage(def.key, ns)
   const [prefs, setPrefs] = useState(() => loadPrefs(def.key))
@@ -73,11 +70,7 @@ function List({ def }: { def: ResourceDef }) {
       </div>
       <div className="card">
         <div className="toolbar">
-          <input type="search" placeholder="Filter by name…" value={filter} onChange={(e) => setParam('q', e.target.value)} />
-          <form onSubmit={(e) => { e.preventDefault(); setParam('selector', selector.trim()) }}>
-            <input type="search" placeholder="Labels: app=nginx (Enter)" value={selector}
-              onChange={(e) => { setSelector(e.target.value); if (!e.target.value) setParam('selector', '') }} />
-          </form>
+          <input type="search" className="filter-name" placeholder="Filter by name…" value={filter} onChange={(e) => setParam('q', e.target.value)} />
           <button className="btn manage-columns" onClick={() => setManaging(true)}>
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="M1.5 2.5h13v11h-13zM6 2.5v11M10.5 2.5v11" /></svg>
             Manage columns

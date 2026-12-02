@@ -1,3 +1,4 @@
+import ProjectPicker from './ProjectPicker'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ProjectContext, useK8s, useMe } from '../hooks'
@@ -15,6 +16,14 @@ function readStored(): string {
 }
 
 // Collapsed sections are stored, so that sections added later start expanded.
+const FAV_STORAGE = 'webconsole.favoriteProjects'
+function readFavorites(): string[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(FAV_STORAGE) ?? '[]')
+    return Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []
+  } catch { return [] }
+}
+
 const NAV_STORAGE = 'webconsole.nav.collapsed'
 
 function readCollapsed(): string[] {
@@ -29,6 +38,7 @@ export default function Layout() {
   const navigate = useNavigate()
   const location = useLocation()
   const [ns, setNsState] = useState(readStored)
+  const [favorites, setFavorites] = useState(readFavorites)
   const [navOpen, setNavOpen] = useState(true)
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const namespaces = useK8s<{ items: K8sObject[] }>('/api/v1/namespaces', 15000)
@@ -43,6 +53,9 @@ export default function Layout() {
   // The toggle event also fires on mount, then nothing changes.
   const toggleSection = (title: string, open: boolean) =>
     setCollapsed((prev) => (open !== prev.includes(title) ? prev : open ? prev.filter((t) => t !== title) : [...prev, title]))
+  useEffect(() => {
+    try { localStorage.setItem(FAV_STORAGE, JSON.stringify(favorites)) } catch { /* private mode */ }
+  }, [favorites])
   useEffect(() => {
     try { localStorage.setItem(NAV_STORAGE, JSON.stringify(collapsed)) } catch { /* private mode */ }
   }, [collapsed])
@@ -92,23 +105,21 @@ export default function Layout() {
         <main className="content">
           {showProject && (
             <div className="project-bar">
-              <label>Project:{' '}
+              <div className="project-label">Project:
                 {names ? (
-                  <select value={ns} onChange={(e) => switchProject(e.target.value)}>
-                    <option value="">All Projects</option>
-                    {ns && !names.includes(ns) && <option>{ns}</option>}
-                    {names.map((n) => <option key={n}>{n}</option>)}
-                  </select>
+                  <ProjectPicker value={ns} names={names} favorites={favorites} onSelect={switchProject}
+                    onToggleFavorite={(n) => setFavorites((prev) => (prev.includes(n) ? prev.filter((f) => f !== n) : [...prev, n]))} />
                 ) : (
                   <input
                     key={ns}
                     defaultValue={ns}
+                    aria-label="Project"
                     title="No permission to list projects: type a name and press Enter"
                     onKeyDown={(e) => { if (e.key === 'Enter') switchProject(e.currentTarget.value.trim()) }}
                     onBlur={(e) => { if (e.target.value.trim() !== ns) switchProject(e.target.value.trim()) }}
                   />
                 )}
-              </label>
+              </div>
             </div>
           )}
           <Outlet />
