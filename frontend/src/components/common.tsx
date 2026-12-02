@@ -10,15 +10,43 @@ const busy = /Pending|Creating|Terminating|Init|Progressing|Released|Updating/
 export const statusTone = (value: string) =>
   bad.test(value) ? 'bad' : busy.test(value) || value.includes('SchedulingDisabled') ? 'busy' : good.includes(value) ? 'good' : ''
 
-/** Status is shown by icon and label, never by color alone. */
+type StatusIconName = 'check' | 'error' | 'warning' | 'pending' | 'progress' | 'ban' | 'pause' | 'unknown'
+
+// Outlined icons: a thin ring (a triangle for warnings) with a symbol of the same color.
+const symbols: Record<StatusIconName, ReactNode> = {
+  check: <path d="M7 12.4l3.3 3.3L17 8.8" />,
+  error: <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" />,
+  warning: <path d="M12 8.5v5M12 16.7v.1" />,
+  pending: <path d="M12 7v5.2l3.4 2" />,
+  progress: <path className="spin" d="M12 6.5a5.5 5.5 0 1 1-5.5 5.5" />,
+  ban: <><circle cx="12" cy="12" r="5" /><path d="M8.5 15.5l7-7" /></>,
+  pause: <path d="M9.6 8.2v7.6M14.4 8.2v7.6" />,
+  unknown: <path d="M9.6 9.7a2.5 2.5 0 1 1 4 2c-.9.6-1.6 1.1-1.6 2.2M12 17.2v.1" />,
+}
+
+function StatusIcon({ name }: { name: StatusIconName }) {
+  return (
+    <svg className={`status-icon si-${name}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {name === 'warning' ? <path d="M12 3L22 20.5H2z" /> : <circle cx="12" cy="12" r="10" />}
+      <g strokeWidth="2">{symbols[name]}</g>
+    </svg>
+  )
+}
+
+/** Status is shown by icon and label, never by color alone: the shape tells the states apart. */
 export function Status({ value }: { value?: string }) {
   if (!value) return <>—</>
-  const [cls, icon] = bad.test(value) ? ['bad', '✖']
-    : busy.test(value) ? ['busy', '◔']
-    : value.includes('SchedulingDisabled') ? ['busy', '⏸']
-    : good.includes(value) ? ['good', '✔']
-    : ['', '○']
-  return <span className="status"><span className={`status-icon ${cls}`} aria-hidden>{icon}</span>{value}</span>
+  const icon: StatusIconName =
+    /Terminating/.test(value) ? 'ban'
+    : /NotReady/.test(value) ? 'warning'
+    : bad.test(value) ? 'error'
+    : /Pending/.test(value) ? 'pending'
+    : busy.test(value) ? 'progress'
+    : value.includes('SchedulingDisabled') ? 'pause'
+    : good.includes(value) ? 'check'
+    : 'unknown'
+  return <span className="status"><StatusIcon name={icon} /><span className="status-text">{value}</span></span>
 }
 
 const badgeColors = ['#009596', '#004080', '#8461f7', '#2b9af3', '#486b00', '#a18fff', '#8f4700', '#3e8635']

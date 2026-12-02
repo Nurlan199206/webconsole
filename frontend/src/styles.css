@@ -160,11 +160,16 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 
 .res-link { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; }
 .badge { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 10px; color: #fff; font-size: 10px; font-weight: 700; text-align: center; flex: none; }
-.status { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 400; white-space: nowrap; }
-.status-icon { color: var(--muted); }
-.status-icon.good { color: var(--good); }
-.status-icon.bad { color: var(--danger); }
-.status-icon.busy { color: var(--busy); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; white-space: nowrap; }
+.status-icon { flex: none; color: var(--muted); }
+.status-icon.si-check { color: var(--good); }
+.status-icon.si-error { color: var(--danger); }
+.status-icon.si-warning { color: #f0ab00; }
+.status-icon.si-pending { color: #ec7a08; }
+.status-icon.si-progress { color: #06c; }
+.status-icon .spin { transform-origin: 12px 12px; animation: status-spin 1.2s linear infinite; }
+@keyframes status-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .status-icon .spin { animation: none; } }
 .labels { display: flex; flex-wrap: wrap; gap: 4px; }
 .label { background: var(--label-bg); border-radius: 3px; padding: 1px 6px; font-size: 12px; overflow-wrap: anywhere; max-width: 100%; max-height: 80px; overflow: hidden; }
 
@@ -178,14 +183,16 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .data-key { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
 .data-item pre { margin: 0; background: var(--subtle); padding: 10px; max-height: 300px; overflow: auto; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .grid .card { margin: 0; }
 .stat-title { font-weight: 600; }
 .stat-value { font-size: 32px; margin: 4px 0 8px; }
 .stat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
-.stat .stat-row { gap: 12px; padding: 5px 0; }
-.stat .stat-row .status { flex: none; }
-.stat-bar { flex: 1; min-width: 16px; height: 6px; border-radius: 3px; background: var(--meter-track, var(--track)); overflow: hidden; }
+/* label | bar | number: a long status shortens instead of pushing the number out of the card */
+.stat .stat-row { display: grid; grid-template-columns: minmax(0, max-content) minmax(12px, 1fr) auto; gap: 12px; padding: 5px 0; }
+.stat .stat-row .status { min-width: 0; }
+.status-text { overflow: hidden; text-overflow: ellipsis; }
+.stat-bar { flex: 1; min-width: 12px; height: 6px; border-radius: 3px; background: var(--meter-track, var(--track)); overflow: hidden; }
 .stat-bar > span { display: block; height: 100%; min-width: 4px; border-radius: 3px; background: var(--muted); }
 .stat-bar.good > span { background: var(--good); }
 .stat-bar.bad > span { background: var(--danger); }
