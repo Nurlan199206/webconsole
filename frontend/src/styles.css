@@ -358,3 +358,7 @@ input:not([type=checkbox]) { min-width: 0; }
 .spark-empty { width: 56px; height: 16px; }
 .spark-line { fill: none; stroke: var(--series); stroke-width: 1.5; stroke-linejoin: round; }
 .spark-area { fill: var(--series); opacity: .2; }
+
+.attention { list-style: none; margin: 0; padding: 0; }
+.attention li { display: flex; align-items: center; gap: 12px; padding: 5px 0; flex-wrap: wrap; }
+.busy-node { display: grid; grid-template-columns: minmax(120px, 1fr) auto minmax(80px, 2fr) 4ch auto minmax(80px, 2fr) 4ch; align-items: center; gap: 10px; padding: 5px 0; }

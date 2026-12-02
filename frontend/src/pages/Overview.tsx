@@ -4,7 +4,7 @@ import Utilization, { clusterRows } from '../components/Utilization'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
 import { useK8s, useMe, useProject, useTitle } from '../hooks'
-import { eventTime, listPath, nodeStatus, parseQuantity, podStatus, type K8sObject } from '../k8s'
+import { detailsUrl, eventTime, listPath, nodeStatus, parseQuantity, podStatus, restarts, type K8sObject } from '../k8s'
 import { byKey } from '../resourceDefs'
 
 type List = { items: K8sObject[] }
@@ -50,6 +50,31 @@ function Meter({ label, value, total, format }: { label: string; value: number; 
   )
 }
 
+type Problem = { key: string; kind: string; name: string; to: string; status: string; note?: string }
+
+/** What needs a look: broken pods, nodes that are not ready or under pressure, stuck volumes. */
+function problems(nodes: K8sObject[], pods: K8sObject[], pvcs: K8sObject[]): Problem[] {
+  const out: Problem[] = []
+  for (const n of nodes) {
+    const status = nodeStatus(n)
+    const pressure = (n.status?.conditions ?? []).filter((c: any) => /Pressure$/.test(c.type) && c.status === 'True').map((c: any) => c.type)
+    if (status.startsWith('NotReady') || pressure.length)
+      out.push({ key: `n/${n.metadata.name}`, kind: 'Node', name: n.metadata.name, to: detailsUrl('nodes', undefined, n.metadata.name), status: pressure.length ? pressure.join(', ') : status })
+  }
+  for (const p of pods) {
+    const status = podStatus(p)
+    const r = restarts(p)
+    if (statusTone(status) === 'bad' || (status === 'Running' && r >= 5))
+      out.push({ key: `p/${p.metadata.uid}`, kind: 'Pod', name: `${p.metadata.namespace}/${p.metadata.name}`, to: detailsUrl('pods', p.metadata.namespace, p.metadata.name), status, note: r ? `${r} restarts` : undefined })
+  }
+  for (const c of pvcs) {
+    const phase = c.status?.phase
+    if (phase === 'Pending' || phase === 'Lost')
+      out.push({ key: `c/${c.metadata.uid}`, kind: 'PVC', name: `${c.metadata.namespace}/${c.metadata.name}`, to: detailsUrl('persistentvolumeclaims', c.metadata.namespace, c.metadata.name), status: phase })
+  }
+  return out
+}
+
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 const cores = (v: number) => `${v.toFixed(2)} CPU`
 const gib = (v: number) => `${(v / 2 ** 30).toFixed(1)} GiB`
@@ -77,6 +102,20 @@ export default function Overview() {
   const allocatable = (key: 'cpu' | 'memory') => sum((nodes.data?.items ?? []).map((n) => parseQuantity(n.status?.allocatable?.[key])))
 
   const warnings = [...(events.data?.items ?? [])].sort((a, b) => eventTime(b).localeCompare(eventTime(a))).slice(0, 15)
+
+  const attention = nodes.data && pods.data && pvcs.data ? problems(nodes.data.items, pods.data.items, pvcs.data.items) : undefined
+
+  // The most loaded nodes by CPU share of what is allocatable.
+  const busiest = usage.data && nodes.data ? nodes.data.items
+    .map((n) => {
+      const u = (usage.data!.items as any[]).find((x) => x.metadata?.name === n.metadata.name)?.usage
+      const cpu = u ? parseQuantity(u.cpu) / (parseQuantity(n.status?.allocatable?.cpu) || 1) : 0
+      const mem = u ? parseQuantity(u.memory) / (parseQuantity(n.status?.allocatable?.memory) || 1) : 0
+      return { name: n.metadata.name as string, cpu, mem, known: !!u }
+    })
+    .filter((n) => n.known)
+    .sort((a, b) => b.cpu - a.cpu)
+    .slice(0, 5) : []
 
   const clusterMeters = nodes.data && clusterPods && (
       <div className="card">
@@ -115,7 +154,42 @@ export default function Overview() {
         <Card to="/r/persistentvolumeclaims" title="PersistentVolumeClaims" list={pvcs.data} error={pvcs.error} classify={(p) => p.status?.phase} />
       </div>
 
+      <div className="card">
+        <h2>Needs attention</h2>
+        {!attention ? <div className="muted">…</div> : attention.length === 0 ? (
+          <div className="muted"><Status value="Ready" /> Nothing needs attention</div>
+        ) : (
+          <ul className="attention">
+            {attention.slice(0, 20).map((a) => (
+              <li key={a.key}>
+                <Status value={a.status} />
+                <span className="muted">{a.kind}</span>
+                <Link to={a.to}>{a.name}</Link>
+                {a.note && <span className="muted">{a.note}</span>}
+              </li>
+            ))}
+            {attention.length > 20 && <li className="muted">and {attention.length - 20} more</li>}
+          </ul>
+        )}
+      </div>
+
       {clusterMeters}
+      {busiest.length > 0 && (
+        <div className="card">
+          <h2>Busiest nodes</h2>
+          {busiest.map((n) => (
+            <div className="busy-node" key={n.name}>
+              <Link to={detailsUrl('nodes', undefined, n.name)}>{n.name}</Link>
+              <span>CPU</span>
+              <span className={`stat-bar ${n.cpu > 0.9 ? 'bad' : n.cpu > 0.75 ? 'busy' : 'good'}`}><span style={{ width: `${Math.min(100, n.cpu * 100)}%` }} /></span>
+              <b className="stat-n">{(n.cpu * 100).toFixed(0)}%</b>
+              <span>Memory</span>
+              <span className={`stat-bar ${n.mem > 0.9 ? 'bad' : n.mem > 0.75 ? 'busy' : 'good'}`}><span style={{ width: `${Math.min(100, n.mem * 100)}%` }} /></span>
+              <b className="stat-n">{(n.mem * 100).toFixed(0)}%</b>
+            </div>
+          ))}
+        </div>
+      )}
       {/* Graphs from Prometheus; nothing is shown when it is not configured. */}
       <Utilization path="cluster" rows={clusterRows} unconfigured={<></>} />
 
