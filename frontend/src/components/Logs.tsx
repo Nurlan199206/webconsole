@@ -8,6 +8,8 @@ import { containerNames } from './containers'
 import { useExpand } from './useExpand'
 
 const REDRAW_MS = 200
+// A followed stream silent for this long is compared with the log itself (see the watchdog below).
+const STALL_MS = 20_000
 
 // A line keeps its number and text, so it is rendered once only.
 const LogLine = memo(({ n, text }: { n: number; text: string }) => <div className="log-line" data-n={n}><span>{text}</span></div>)
@@ -59,8 +61,26 @@ export default function Logs({ pod }: { pod: K8sObject }) {
         if (stamps.since) query.set('sinceTime', stamps.since)
         else query.set('tailLines', '1000')
         let got = false
+        // After a rotation of the log file the kubelet may keep the stream open and send nothing: only
+        // a look at the log shows it. Every 10 s of a silent stream, ask for lines newer than the last one.
+        const attempt = new AbortController()
+        const stop = () => attempt.abort()
+        ctrl.signal.addEventListener('abort', stop, { once: true })
+        let lastData = Date.now()
+        let stuck = false
+        let probing = false
+        const watchdog = keepOn ? window.setInterval(async () => {
+          if (probing || !stamps.since || Date.now() - lastData < STALL_MS) return
+          probing = true
+          try {
+            const peek = new URLSearchParams({ container, timestamps: 'true', sinceTime: stamps.since })
+            const text = await (await k8sRaw(`/api/v1/namespaces/${namespace}/pods/${name}/log?${peek}`, { signal: attempt.signal })).text()
+            if (stamps.hasNewer(text)) { stuck = true; attempt.abort() }
+          } catch { /* only a hint: the stream decides */ }
+          probing = false
+        }, 10_000) : undefined
         try {
-          const res = await k8sRaw(`/api/v1/namespaces/${namespace}/pods/${name}/log?${query}`, { signal: ctrl.signal })
+          const res = await k8sRaw(`/api/v1/namespaces/${namespace}/pods/${name}/log?${query}`, { signal: attempt.signal })
           const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
           stamps.reset()
           for (;;) {
@@ -69,6 +89,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
             const text = stamps.feed(value)
             if (!text) continue
             got = true
+            lastData = Date.now()
             setReconnecting(false)
             buffer.add(text)
             // A chatty container sends many chunks: redraw a few times a second.
@@ -81,7 +102,19 @@ export default function Logs({ pod }: { pod: K8sObject }) {
           if (ctrl.signal.aborted) return
           const status = (e as { status?: number }).status
           // 4xx will not pass by itself
-          if (!keepOn || (status !== undefined && status < 500)) { setError(e as Error); return }
+          if (!stuck && (!keepOn || (status !== undefined && status < 500))) { setError(e as Error); return }
+        } finally {
+          clearInterval(watchdog)
+          ctrl.signal.removeEventListener('abort', stop)
+        }
+        if (stuck) {
+          // the stream was alive but deaf: connect again at once
+          clearTimeout(timer)
+          timer = undefined
+          setView(buffer.view())
+          empty = 0
+          setReconnecting(true)
+          continue
         }
         empty = got ? 0 : empty + 1
         if (!keepOn || empty >= 5) { setReconnecting(false); setEnded(true); return }

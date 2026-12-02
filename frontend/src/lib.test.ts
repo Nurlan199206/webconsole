@@ -165,6 +165,13 @@ describe('stampReader', () => {
     expect(r.feed('2026-12-02T17:42:58.062656860+05:00 a\n2026-12-02T12:42:58.062656860Z b\n2026-12-02T17:42:59+05:00 c\n')).toBe('a\nb\nc\n')
     expect(r.since).toBe('2026-12-02T17:42:59+05:00')
   })
+  it('finds out whether a log has lines newer than the last one shown', () => {
+    const r = stampReader()
+    r.feed('2026-12-02T10:00:01Z a\n')
+    expect(r.hasNewer('2026-12-02T10:00:01Z a\n')).toBe(false)
+    expect(r.hasNewer('2026-12-02T10:00:01Z a\n2026-12-02T10:00:02Z b\n')).toBe(true)
+    expect(r.hasNewer('')).toBe(false)
+  })
   it('drops the empty lines that keep the connection alive', () => {
     const r = stampReader()
     expect(r.feed('\n2026-12-02T10:00:00Z a\n\n\n2026-12-02T10:00:01Z \n')).toBe('a\n\n')

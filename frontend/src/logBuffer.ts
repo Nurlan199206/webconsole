@@ -64,6 +64,13 @@ export function stampReader() {
   return {
     /** the stamp to continue from, as the API wants it */
     get since() { return lastRaw },
+    /** whether the text has a line newer than the last one shown: a stream that is silent but should not be */
+    hasNewer(text: string): boolean {
+      return text.split('\n').some((part) => {
+        const m = STAMP.exec(part)
+        return !!m && stampKey(m) > last
+      })
+    },
     /** a new connection: a half line of the old one will never be completed */
     reset() { carry = ''; replay = last !== ''; seen = 0 },
     feed(chunk: string): string {
