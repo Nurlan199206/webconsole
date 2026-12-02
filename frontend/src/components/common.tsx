@@ -7,6 +7,9 @@ const good = ['Admitted', 'Running', 'Ready', 'Active', 'Bound', 'Succeeded', 'C
 const bad = /Rejected|Error|Fail|BackOff|NotReady|Lost|Evicted|OOMKilled|Invalid|ErrImage|False/
 const busy = /Pending|Creating|Terminating|Init|Progressing|Released|Updating/
 
+export const statusTone = (value: string) =>
+  bad.test(value) ? 'bad' : busy.test(value) || value.includes('SchedulingDisabled') ? 'busy' : good.includes(value) ? 'good' : ''
+
 /** Status is shown by icon and label, never by color alone. */
 export function Status({ value }: { value?: string }) {
   if (!value) return <>—</>

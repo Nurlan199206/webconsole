@@ -182,7 +182,16 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .grid .card { margin: 0; }
 .stat-title { font-weight: 600; }
 .stat-value { font-size: 32px; margin: 4px 0 8px; }
-.stat-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.stat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.stat .stat-row { gap: 12px; padding: 5px 0; }
+.stat .stat-row .status { flex: none; }
+.stat-bar { flex: 1; min-width: 16px; height: 6px; border-radius: 3px; background: var(--meter-track, var(--track)); overflow: hidden; }
+.stat-bar > span { display: block; height: 100%; min-width: 4px; border-radius: 3px; background: var(--muted); }
+.stat-bar.good > span { background: var(--good); }
+.stat-bar.bad > span { background: var(--danger); }
+.stat-bar.busy > span { background: var(--busy-bar, #f0ab00); }
+.stat-n { flex: none; min-width: 2.5ch; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-value { margin-bottom: 12px; }
 /* The Overview follows the chosen color. Without a choice these are invalid and the
    fallbacks apply. Text is mixed with the theme's to stay readable. */
 .overview { --accent-text: color-mix(in srgb, var(--button) 70%, var(--text)); --meter-track: color-mix(in srgb, var(--button) 22%, var(--surface)); }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ErrorAlert, Status } from '../components/common'
+import { ErrorAlert, Status, statusTone } from '../components/common'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
 import { useK8s, useMe, useProject, useTitle } from '../hooks'
@@ -23,7 +23,12 @@ function Card({ to, title, list, error, classify }: {
       <div className="stat-value">{list ? list.items.length : error ? '—' : '…'}</div>
       {error && <div className="muted" title={error.message}>Unavailable</div>}
       {[...groups].sort((a, b) => b[1] - a[1]).map(([status, n]) => (
-        <div className="stat-row" key={status}><Status value={status} /><span>{n}</span></div>
+        <div className="stat-row" key={status}>
+          <Status value={status} />
+          {/* the share of all items fills the gap between the label and the number */}
+          <span className={`stat-bar ${statusTone(status)}`} aria-hidden><span style={{ width: `${(n / (list?.items.length || 1)) * 100}%` }} /></span>
+          <b className="stat-n">{n}</b>
+        </div>
       ))}
     </div>
   )
