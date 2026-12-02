@@ -148,7 +148,7 @@ function ChartRow({ row, metrics }: { row: Row; metrics: Metrics }) {
                 const d = s.map((p, n) => `${n ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('')
                 return (
                   <g key={`${l.key}-${s[0][0]}`} className={`util-s${i}`}>
-                    {lines.length === 1 && <path className="util-area" d={`${d}L${x(s[s.length - 1][0])},${HEIGHT}L${x(s[0][0])},${HEIGHT}Z`} />}
+                    <path className="util-area" d={`${d}L${x(s[s.length - 1][0])},${HEIGHT}L${x(s[0][0])},${HEIGHT}Z`} />
                     {/* a single sample has no line: draw a dot */}
                     {s.length === 1 ? <circle cx={x(s[0][0])} cy={y(s[0][1])} r={2.5} /> : <path className="util-line" d={d} />}
                   </g>

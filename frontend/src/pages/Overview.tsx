@@ -115,8 +115,9 @@ export default function Overview() {
         <Card to="/r/persistentvolumeclaims" title="PersistentVolumeClaims" list={pvcs.data} error={pvcs.error} classify={(p) => p.status?.phase} />
       </div>
 
-      {/* Graphs from Prometheus; the bars are the fallback when it is not configured. */}
-      <Utilization path="cluster" rows={clusterRows} unconfigured={clusterMeters} />
+      {clusterMeters}
+      {/* Graphs from Prometheus; nothing is shown when it is not configured. */}
+      <Utilization path="cluster" rows={clusterRows} unconfigured={<></>} />
 
       <div className="card">
         <h2>Recent warnings</h2>
