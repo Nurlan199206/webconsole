@@ -52,6 +52,9 @@ func TestMetrics(t *testing.T) {
 	if len(queries) != 1 || queries[0].Get("step") != "180" || !strings.Contains(queries[0].Get("query"), `pod="web"`) {
 		t.Fatalf("wrong query: %v", queries)
 	}
+	if resp, body := do(t, http.MethodGet, ts.URL+"/api/metrics/cluster", "", cookie, nil); resp.StatusCode != http.StatusOK || !strings.Contains(body, `"cpuRequests"`) {
+		t.Fatalf("cluster metrics: %d %s", resp.StatusCode, body)
+	}
 	for path, want := range map[string]int{
 		"/api/metrics/pods/secret-ns/web":      http.StatusForbidden,
 		`/api/metrics/pods/demo/a%22%7D`:       http.StatusBadRequest, // a"}

@@ -156,6 +156,28 @@ func podQueries(namespace, pod string) map[string]string {
 	}
 }
 
+// clusterQueries sums the nodes: usage from node-exporter, requests from kube-state-metrics.
+func clusterQueries() map[string]string {
+	const disk = `{fstype=~"ext[234]|xfs|btrfs|zfs"}`
+	const nic = `{device!~"lo|veth.*|docker.*|br.*|flannel.*|cni.*|cali.*|tun.*|ovs.*|ovn.*|genev.*"}`
+	// Pods that finished no longer hold their requests.
+	live := ` * on(namespace, pod) group_left() (kube_pod_status_phase{phase=~"Pending|Running"} == 1)`
+	perDisk := func(expr string) string { return `sum(max by (instance, device) (` + expr + `))` }
+	return map[string]string{
+		"cpu":             `sum(rate(node_cpu_seconds_total{mode!~"idle|iowait|steal"}[5m]))`,
+		"cpuTotal":        `count(node_cpu_seconds_total{mode="idle"})`,
+		"cpuRequests":     `sum(kube_pod_container_resource_requests{resource="cpu"}` + live + `)`,
+		"memory":          `sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)`,
+		"memoryTotal":     `sum(node_memory_MemTotal_bytes)`,
+		"memoryRequests":  `sum(kube_pod_container_resource_requests{resource="memory"}` + live + `)`,
+		"filesystem":      perDisk(`node_filesystem_size_bytes` + disk + ` - node_filesystem_avail_bytes` + disk),
+		"filesystemTotal": perDisk(`node_filesystem_size_bytes` + disk),
+		"networkIn":       `sum(rate(node_network_receive_bytes_total` + nic + `[5m]))`,
+		"networkOut":      `sum(rate(node_network_transmit_bytes_total` + nic + `[5m]))`,
+		"pods":            `sum(kubelet_running_pods)`,
+	}
+}
+
 var metricRanges = map[string]struct{ span, step time.Duration }{
 	"1h":  {time.Hour, 30 * time.Second},
 	"6h":  {6 * time.Hour, 3 * time.Minute},
@@ -188,6 +210,11 @@ func (s *server) handleNodeMetrics(w http.ResponseWriter, r *http.Request) {
 	s.serveMetrics(w, r, "nodes", "", name, func() map[string]string { return nodeQueries(name) })
 }
 
+// handleClusterMetrics shows the whole cluster, so the user must be allowed to read nodes.
+func (s *server) handleClusterMetrics(w http.ResponseWriter, r *http.Request) {
+	s.serveMetrics(w, r, "nodes", "", "", clusterQueries)
+}
+
 func (s *server) handlePodMetrics(w http.ResponseWriter, r *http.Request) {
 	namespace, name := r.PathValue("namespace"), r.PathValue("name")
 	if !objectName.MatchString(namespace) {
@@ -203,7 +230,7 @@ func (s *server) serveMetrics(w http.ResponseWriter, r *http.Request, resource, 
 		writeError(w, http.StatusUnauthorized, "no active session")
 		return
 	}
-	if !objectName.MatchString(name) {
+	if name != "" && !objectName.MatchString(name) {
 		writeError(w, http.StatusBadRequest, "invalid name")
 		return
 	}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getMetrics, type Metrics } from '../api'
 import { nearest, niceMax, segments, type Point } from '../chart'
 import { formatCpu, formatMemory } from '../k8s'
@@ -32,6 +32,14 @@ export const nodeRows: Row[] = [
   { title: 'Pod count', series: one('pods'), format: (v) => String(Math.round(v)) },
 ]
 
+export const clusterRows: Row[] = [
+  { title: 'CPU', series: [{ key: 'cpu', label: 'Usage' }, { key: 'cpuRequests', label: 'Requests' }], format: formatCpu, total: { key: 'cpuTotal', label: 'cores' } },
+  { title: 'Memory', series: [{ key: 'memory', label: 'Usage' }, { key: 'memoryRequests', label: 'Requests' }], format: bytes, binary: true, total: { key: 'memoryTotal', label: '' } },
+  { title: 'Filesystem', series: one('filesystem'), format: bytes, binary: true, total: { key: 'filesystemTotal', label: '' } },
+  network,
+  { title: 'Pod count', series: one('pods'), format: (v) => String(Math.round(v)) },
+]
+
 export const podRows = (limits: { cpu: number; memory: number }): Row[] => [
   { title: 'CPU', series: one('cpu'), format: formatCpu, total: limits.cpu ? { value: limits.cpu, label: 'limit' } : undefined },
   { title: 'Memory', series: one('memory'), format: bytes, binary: true, total: limits.memory ? { value: limits.memory, label: 'limit' } : undefined },
@@ -40,7 +48,7 @@ export const podRows = (limits: { cpu: number; memory: number }): Row[] => [
 ]
 
 /** Graphs from Prometheus, like the Utilization card of the OpenShift console. */
-export default function Utilization({ path, rows }: { path: string; rows: Row[] }) {
+export default function Utilization({ path, rows, unconfigured }: { path: string; rows: Row[]; unconfigured?: ReactNode }) {
   const [range, setRange] = useState<string>('1h')
   const [data, setData] = useState<{ range: string; metrics: Metrics }>()
   const [error, setError] = useState<Error>()
@@ -67,6 +75,7 @@ export default function Utilization({ path, rows }: { path: string; rows: Row[] 
   }, [path, range])
 
   const metrics = data?.range === range ? data.metrics : undefined
+  if (unconfigured && ((metrics && !metrics.configured) || (error as { status?: number } | undefined)?.status === 403)) return <>{unconfigured}</>
   return (
     <div className="card">
       <div className="util-head">

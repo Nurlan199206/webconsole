@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ErrorAlert, Status, statusTone } from '../components/common'
+import Utilization, { clusterRows } from '../components/Utilization'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
 import { useK8s, useMe, useProject, useTitle } from '../hooks'
@@ -77,6 +78,20 @@ export default function Overview() {
 
   const warnings = [...(events.data?.items ?? [])].sort((a, b) => eventTime(b).localeCompare(eventTime(a))).slice(0, 15)
 
+  const clusterMeters = nodes.data && clusterPods && (
+      <div className="card">
+        <h2>Cluster resources</h2>
+        <Meter label="CPU: requests" value={requests('cpu')} total={allocatable('cpu')} format={cores} />
+        <Meter label="Memory: requests" value={requests('memory')} total={allocatable('memory')} format={gib} />
+        {usage.data ? (
+          <>
+            <Meter label="CPU: usage" value={sum(usage.data.items.map((n) => parseQuantity(n.usage.cpu)))} total={allocatable('cpu')} format={cores} />
+            <Meter label="Memory: usage" value={sum(usage.data.items.map((n) => parseQuantity(n.usage.memory)))} total={allocatable('memory')} format={gib} />
+          </>
+        ) : usage.error && <div className="muted">Actual usage is unavailable (metrics-server is required).</div>}
+      </div>
+    )
+
   return (
     <div className="overview">
       <div className="page-head"><h1>Overview</h1></div>
@@ -100,19 +115,8 @@ export default function Overview() {
         <Card to="/r/persistentvolumeclaims" title="PersistentVolumeClaims" list={pvcs.data} error={pvcs.error} classify={(p) => p.status?.phase} />
       </div>
 
-      {nodes.data && clusterPods && (
-        <div className="card">
-          <h2>Cluster resources</h2>
-          <Meter label="CPU: requests" value={requests('cpu')} total={allocatable('cpu')} format={cores} />
-          <Meter label="Memory: requests" value={requests('memory')} total={allocatable('memory')} format={gib} />
-          {usage.data ? (
-            <>
-              <Meter label="CPU: usage" value={sum(usage.data.items.map((n) => parseQuantity(n.usage.cpu)))} total={allocatable('cpu')} format={cores} />
-              <Meter label="Memory: usage" value={sum(usage.data.items.map((n) => parseQuantity(n.usage.memory)))} total={allocatable('memory')} format={gib} />
-            </>
-          ) : usage.error && <div className="muted">Actual usage is unavailable (metrics-server is required).</div>}
-        </div>
-      )}
+      {/* Graphs from Prometheus; the bars are the fallback when it is not configured. */}
+      <Utilization path="cluster" rows={clusterRows} unconfigured={clusterMeters} />
 
       <div className="card">
         <h2>Recent warnings</h2>
