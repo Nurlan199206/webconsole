@@ -331,13 +331,16 @@ input:not([type=checkbox]) { min-width: 0; }
 :root[data-theme=dark] { --series-0: #3987e5; --series-1: #d95926; }
 .util-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .util-head h2 { margin: 0; }
-.util-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--border); }
-.util-head + .util-row { margin-top: 14px; }
-.util-label { display: flex; flex-direction: column; gap: 3px; }
-.util-chart { position: relative; min-width: 0; }
+/* Compact: charts sit in a grid, two or three per line, the title and value above each. */
+.util-head { margin-bottom: 10px; }
+.util-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px 24px; }
+.util-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.util-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; }
+.util-label > b { margin-right: auto; }
+.util-chart { position: relative; min-width: 0; margin-top: 12px; }
 .util-chart svg { display: block; overflow: visible; touch-action: none; }
-.util-max { font-size: 11px; line-height: 14px; }
-.util-empty { height: 94px; display: grid; place-items: center; }
+.util-max { position: absolute; right: 0; top: -15px; font-size: 11px; line-height: 14px; }
+.util-empty { height: 66px; display: grid; place-items: center; }
 .util-times { display: flex; justify-content: space-between; font-size: 11px; margin-top: 2px; }
 .util-grid { stroke: var(--border); stroke-width: 1; }
 .util-s0 { --series: var(--series-0); }
@@ -351,7 +354,6 @@ input:not([type=checkbox]) { min-width: 0; }
 .util-legend > span, .util-tip > span { display: inline-flex; align-items: center; gap: 5px; }
 .util-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--series); }
 .util-tip { position: absolute; top: 14px; z-index: 5; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; background: var(--raised); border: 1px solid var(--border); box-shadow: 0 4px 12px rgba(0,0,0,.2); pointer-events: none; white-space: nowrap; font-size: 13px; }
-@media (max-width: 700px) { .util-row { grid-template-columns: 1fr; gap: 6px; } }
 
 .usage-cell { display: inline-flex; align-items: center; gap: 8px; }
 .spark { flex: none; display: block; }

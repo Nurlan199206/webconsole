@@ -5,7 +5,7 @@ import { formatCpu, formatMemory } from '../k8s'
 import { ErrorAlert, Loading } from './common'
 
 const REFRESH_MS = 30_000
-const HEIGHT = 80
+const HEIGHT = 56
 const ranges = [['1h', '1 hour'], ['6h', '6 hours'], ['24h', '24 hours']] as const
 
 interface Row {
@@ -87,7 +87,7 @@ export default function Utilization({ path, rows, unconfigured }: { path: string
       <ErrorAlert error={error} />
       {!metrics ? (!error && <Loading />)
         : !metrics.configured ? <p className="muted">Graphs need Prometheus: start the console with <code>-prometheus-url</code>.</p>
-        : rows.map((row) => <ChartRow key={row.title} row={row} metrics={metrics} />)}
+        : <div className="util-rows">{rows.map((row) => <ChartRow key={row.title} row={row} metrics={metrics} />)}</div>}
     </div>
   )
 }
@@ -120,7 +120,7 @@ function ChartRow({ row, metrics }: { row: Row; metrics: Metrics }) {
   }).filter(Boolean)
   const at = hover === undefined ? [] : lines.map((l) => nearest(l.points, hover, step))
   const hoverTime = at.find(Boolean)?.[0]
-  const ticks = [0, 1, 2, 3, 4].map((i) => start + ((end - start) * i) / 4)
+  const ticks = [0, 1, 2].map((i) => start + ((end - start) * i) / 2)
 
   return (
     <div className="util-row">
