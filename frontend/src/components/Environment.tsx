@@ -109,7 +109,7 @@ function Editor({ path, target, onLoad }: { path: string; target: Target; onLoad
             <div className="pair" key={i}>
               <input value={r.name} onChange={(e) => set(i, { name: e.target.value })} aria-label={`Name ${i + 1}`} spellCheck={false} />
               {r.valueFrom
-                ? <span className="muted">{envSource(r.valueFrom)}</span>
+                ? <span className="env-box muted">{envSource(r.valueFrom)}</span>
                 : <textarea rows={(r.value ?? '').split('\n').length} value={r.value ?? ''} onChange={(e) => set(i, { value: e.target.value })}
                     // Enter by accident must not become a part of the value
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) e.preventDefault() }}
