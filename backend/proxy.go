@@ -75,6 +75,8 @@ func (s *server) newProxy(rt http.RoundTripper) *httputil.ReverseProxy {
 			h.Set("Cache-Control", "no-store")
 			if compressible(resp) {
 				compress(resp)
+			} else if wantsKeepAlive(resp) {
+				keepAlive(resp, logKeepAlive)
 			}
 			return nil
 		},

@@ -67,7 +67,8 @@ export function stampReader() {
       for (const part of parts) {
         const m = STAMP.exec(part)
         if (!m) {
-          if (!KUBELET_FAILURE.test(part)) out += `${part}\n`
+          // an empty line has no stamp, so it is not the log's: it keeps the connection alive
+          if (part && !KUBELET_FAILURE.test(part)) out += `${part}\n`
           continue
         }
         const key = stampKey(m)
