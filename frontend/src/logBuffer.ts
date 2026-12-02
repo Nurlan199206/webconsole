@@ -37,9 +37,13 @@ export function logBuffer(maxLines = MAX_LINES, maxChars = MAX_CHARS) {
   }
 }
 
-const STAMP = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?Z /
-/** Text that sorts like the moment it names, whatever the number of fractional digits. */
-const stampKey = (m: RegExpExecArray) => `${m[1]}.${(m[2] ?? '').padEnd(9, '0')}`
+// The kubelet writes the time zone of the node: Z or an offset such as +05:00.
+const STAMP = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:\d\d) /
+/** Text that sorts like the moment it names: in UTC, whatever the zone and the number of fractional digits. */
+const stampKey = (m: RegExpExecArray) => {
+  const utc = new Date(`${m[1]}${m[3]}`).toISOString().slice(0, 19)
+  return `${utc}.${(m[2] ?? '').padEnd(9, '0')}`
+}
 // What the kubelet writes into the stream when it loses the log file, e.g. after a restart or a rotation.
 const KUBELET_FAILURE = /^(failed to watch file|unable to retrieve container logs|failed to open log file)/
 

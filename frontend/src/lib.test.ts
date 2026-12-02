@@ -152,6 +152,11 @@ describe('stampReader', () => {
     const r = stampReader()
     expect(r.feed('2026-12-02T10:00:00.1Z a\n2026-12-02T10:00:00.09Z b\n2026-12-02T10:00:00.100000001Z c\n')).toBe('a\nc\n')
   })
+  it('understands the time zone offset of the node', () => {
+    const r = stampReader()
+    expect(r.feed('2026-12-02T17:42:58.062656860+05:00 a\n2026-12-02T12:42:58.062656860Z b\n2026-12-02T17:42:59+05:00 c\n')).toBe('a\nc\n')
+    expect(r.since).toBe('2026-12-02T17:42:59+05:00')
+  })
   it('hides the kubelet failure but keeps other unstamped text', () => {
     const r = stampReader()
     expect(r.feed('failed to watch file "/var/log/pods/x/0.log": no such file or directory\nplain\n')).toBe('plain\n')
