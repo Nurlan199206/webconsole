@@ -36,3 +36,43 @@ export function logBuffer(maxLines = MAX_LINES, maxChars = MAX_CHARS) {
     view: (): LogView => ({ first, lines: rest ? [...lines, rest] : lines.slice() }),
   }
 }
+
+const STAMP = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?Z /
+/** Text that sorts like the moment it names, whatever the number of fractional digits. */
+const stampKey = (m: RegExpExecArray) => `${m[1]}.${(m[2] ?? '').padEnd(9, '0')}`
+// What the kubelet writes into the stream when it loses the log file, e.g. after a restart or a rotation.
+const KUBELET_FAILURE = /^(failed to watch file|unable to retrieve container logs|failed to open log file)/
+
+/**
+ * Reads a log requested with timestamps=true: removes the stamp of each line and remembers the newest.
+ * After a reconnect the lines already shown (up to that stamp) are dropped, so none is repeated.
+ */
+export function stampReader() {
+  let carry = ''
+  let last = ''
+  let lastRaw = ''
+  return {
+    /** the stamp to continue from, as the API wants it */
+    get since() { return lastRaw },
+    /** a new connection: a half line of the old one will never be completed */
+    reset() { carry = '' },
+    feed(chunk: string): string {
+      const parts = (carry + chunk).split('\n')
+      carry = parts.pop()!
+      let out = ''
+      for (const part of parts) {
+        const m = STAMP.exec(part)
+        if (!m) {
+          if (!KUBELET_FAILURE.test(part)) out += `${part}\n`
+          continue
+        }
+        const key = stampKey(m)
+        if (key <= last) continue
+        last = key
+        lastRaw = part.slice(0, part.indexOf(' '))
+        out += `${part.slice(m[0].length)}\n`
+      }
+      return out
+    },
+  }
+}

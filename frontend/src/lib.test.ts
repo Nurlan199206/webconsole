@@ -1,5 +1,5 @@
 import { nearest, niceMax, segments } from './chart'
-import { logBuffer } from './logBuffer'
+import { logBuffer, stampReader } from './logBuffer'
 import { routeStatus, routeUrl } from './k8s'
 import { scalarKind } from './yamlTheme'
 import { mergeOrder, moveColumn } from './components/columnPrefs'
@@ -136,5 +136,24 @@ describe('graph scaling', () => {
     expect(segments([[0, 1], [30, 2], [300, 3]], 30)).toEqual([[[0, 1], [30, 2]], [[300, 3]]])
     expect(nearest([[0, 1], [30, 2]], 20, 30)).toEqual([30, 2])
     expect(nearest([[0, 1]], 500, 30)).toBeUndefined()
+  })
+})
+
+describe('stampReader', () => {
+  it('strips stamps, joins split lines and skips lines already seen after a reconnect', () => {
+    const r = stampReader()
+    expect(r.feed('2026-12-02T10:00:00.5Z one\n2026-12-02T10:00:01.123456789Z tw')).toBe('one\n')
+    expect(r.feed('o\n')).toBe('two\n')
+    expect(r.since).toBe('2026-12-02T10:00:01.123456789Z')
+    r.reset()
+    expect(r.feed('2026-12-02T10:00:01.123456789Z two\n2026-12-02T10:00:01.2Z three\n')).toBe('three\n')
+  })
+  it('compares stamps with a different number of digits', () => {
+    const r = stampReader()
+    expect(r.feed('2026-12-02T10:00:00.1Z a\n2026-12-02T10:00:00.09Z b\n2026-12-02T10:00:00.100000001Z c\n')).toBe('a\nc\n')
+  })
+  it('hides the kubelet failure but keeps other unstamped text', () => {
+    const r = stampReader()
+    expect(r.feed('failed to watch file "/var/log/pods/x/0.log": no such file or directory\nplain\n')).toBe('plain\n')
   })
 })

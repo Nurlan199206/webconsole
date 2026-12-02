@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { k8sRaw } from '../api'
 import type { K8sObject } from '../k8s'
-import { emptyLog, logBuffer, type LogView } from '../logBuffer'
+import { emptyLog, logBuffer, stampReader, type LogView } from '../logBuffer'
 import { loadLogColors, logPalettes, saveLogColors, type LogColors } from '../logColors'
 import { ErrorAlert } from './common'
 import { containerNames } from './containers'
@@ -26,6 +26,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
   const { first, lines } = frozen ?? live
   const [error, setError] = useState<Error>()
   const [ended, setEnded] = useState(false)
+  const [reconnecting, setReconnecting] = useState(false)
   const box = useRef<HTMLPreElement>(null)
   const stick = useRef(true)
   // The height at the last scroll event: a scroll caused by new or trimmed lines is not the user's.
@@ -41,26 +42,50 @@ export default function Logs({ pod }: { pod: K8sObject }) {
     setView(emptyLog)
     setError(undefined)
     setEnded(false)
+    setReconnecting(false)
     stick.current = true
     setFrozen(null)
-    const query = new URLSearchParams({ container, tailLines: '1000', follow: String(follow && !previous), previous: String(previous) })
+    const stamps = stampReader()
+    const buffer = logBuffer()
+    const waits = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(resolve, ms) })
     ;(async () => {
-      try {
-        const res = await k8sRaw(`/api/v1/namespaces/${namespace}/pods/${name}/log?${query}`, { signal: ctrl.signal })
-        const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
-        const buffer = logBuffer()
-        for (;;) {
-          const { value, done } = await reader.read()
-          if (done) break
-          buffer.add(value)
-          // A chatty container sends many chunks: redraw a few times a second.
-          timer ??= window.setTimeout(() => { timer = undefined; setView(buffer.view()) }, REDRAW_MS)
+      // The kubelet drops a followed log when the container restarts or the file rotates: connect again.
+      const keepOn = follow && !previous
+      let empty = 0
+      for (;;) {
+        const query = new URLSearchParams({ container, timestamps: 'true', follow: String(keepOn), previous: String(previous) })
+        if (stamps.since) query.set('sinceTime', stamps.since)
+        else query.set('tailLines', '1000')
+        let got = false
+        try {
+          const res = await k8sRaw(`/api/v1/namespaces/${namespace}/pods/${name}/log?${query}`, { signal: ctrl.signal })
+          const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+          stamps.reset()
+          for (;;) {
+            const { value, done } = await reader.read()
+            if (done) break
+            const text = stamps.feed(value)
+            if (!text) continue
+            got = true
+            setReconnecting(false)
+            buffer.add(text)
+            // A chatty container sends many chunks: redraw a few times a second.
+            timer ??= window.setTimeout(() => { timer = undefined; setView(buffer.view()) }, REDRAW_MS)
+          }
+          clearTimeout(timer)
+          timer = undefined
+          setView(buffer.view())
+        } catch (e) {
+          if (ctrl.signal.aborted) return
+          const status = (e as { status?: number }).status
+          // 4xx will not pass by itself
+          if (!keepOn || (status !== undefined && status < 500)) { setError(e as Error); return }
         }
-        clearTimeout(timer)
-        setView(buffer.view())
-        setEnded(true)
-      } catch (e) {
-        if (!ctrl.signal.aborted) setError(e as Error)
+        empty = got ? 0 : empty + 1
+        if (!keepOn || empty >= 5) { setReconnecting(false); setEnded(true); return }
+        setReconnecting(true)
+        await waits(Math.min(1000 * 2 ** empty, 8000))
+        if (ctrl.signal.aborted) return
       }
     })()
     return () => { ctrl.abort(); clearTimeout(timer) }
@@ -101,6 +126,7 @@ export default function Logs({ pod }: { pod: K8sObject }) {
           ))}
         </div>
         <span className="muted">{live.lines.length} {live.lines.length === 1 ? 'line' : 'lines'}</span>
+        {reconnecting && <span className="muted">Reconnecting…</span>}
         {ended && <span className="muted">End of stream</span>}
         <div className="toolbar-right">
           <button className="btn" onClick={download} disabled={!live.lines.length}>Download</button>
