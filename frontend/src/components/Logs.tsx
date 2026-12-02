@@ -73,7 +73,8 @@ export default function Logs({ pod }: { pod: K8sObject }) {
           if (probing || !stamps.since || Date.now() - lastData < STALL_MS) return
           probing = true
           try {
-            const peek = new URLSearchParams({ container, timestamps: 'true', sinceTime: stamps.since })
+            // a few lines are enough to see that the log has moved on
+            const peek = new URLSearchParams({ container, timestamps: 'true', sinceTime: stamps.since, limitBytes: '65536' })
             const text = await (await k8sRaw(`/api/v1/namespaces/${namespace}/pods/${name}/log?${peek}`, { signal: attempt.signal })).text()
             if (stamps.hasNewer(text)) { stuck = true; attempt.abort() }
           } catch { /* only a hint: the stream decides */ }
