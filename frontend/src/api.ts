@@ -9,6 +9,7 @@ export interface Me {
 
 export interface Providers {
   clusterName: string
+  loginLabel: string
   ldap: { enabled: boolean; label: string }
 }
 

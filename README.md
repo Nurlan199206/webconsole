@@ -213,6 +213,7 @@ deletes the project. The first run needs `npx playwright install chromium`.
 | `-tls-cert`, `-tls-key` | `WEBCONSOLE_TLS_CERT`, `WEBCONSOLE_TLS_KEY` | no TLS |
 | `-secure-cookie` | `WEBCONSOLE_SECURE_COOKIE` | `false` (`true` with `-tls-cert`) |
 | `-cluster-name` | `WEBCONSOLE_CLUSTER_NAME` | `kubernetes` |
+| `-login-label` | `WEBCONSOLE_LOGIN_LABEL` | none (text in the top left corner of the login page, e.g. `kubernetes-prod`) |
 | `-data-dir` | `WEBCONSOLE_DATA_DIR` | `data` (`/data` in the image) |
 | `-impersonator-token-file` | `WEBCONSOLE_IMPERSONATOR_TOKEN_FILE` | none (LDAP sign-in unavailable) |
 | `-port-forward` | `WEBCONSOLE_PORT_FORWARD` | `false` |

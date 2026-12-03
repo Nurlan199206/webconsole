@@ -21,6 +21,7 @@ func (s *server) handleProviders(w http.ResponseWriter, _ *http.Request) {
 	_, err := s.impersonatorToken()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"clusterName": s.cfg.ClusterName,
+		"loginLabel":  s.cfg.LoginLabel,
 		"ldap":        map[string]any{"enabled": c.Enabled && err == nil, "label": c.Label},
 	})
 }

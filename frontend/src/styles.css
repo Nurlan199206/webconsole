@@ -282,6 +282,7 @@ input:not([type=checkbox]) { min-width: 0; }
 .login-card input:not([type=checkbox]), .login-card textarea { border-radius: 0; }
 .theme-toggle { display: inline-flex; align-items: center; padding: 7px; }
 .login-theme { position: absolute; top: 16px; right: 16px; color: #fff; }
+.login-label { position: absolute; top: 20px; left: 24px; max-width: calc(100% - 96px); color: #fff; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-bottom: 16px; }
 .swatch { aspect-ratio: 1; border: 2px solid transparent; border-radius: 4px; cursor: pointer; font-weight: 700; padding: 0; }
 .swatch[aria-pressed=true] { border-color: var(--text); }

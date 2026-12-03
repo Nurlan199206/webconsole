@@ -46,6 +46,7 @@ export default function Login({ notice, onLogin }: { notice: string; onLogin: (m
 
   return (
     <div className="login">
+      {providers?.loginLabel && <div className="login-label">{providers.loginLabel}</div>}
       <ThemeToggle className="login-theme" />
       <div className="login-box">
         <div className="login-brand"><Logo /> WebConsole</div>

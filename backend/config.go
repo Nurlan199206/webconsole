@@ -23,6 +23,8 @@ type Config struct {
 	TLSKey             string
 	SecureCookie       bool
 	ClusterName        string
+	// LoginLabel is shown in the top left corner of the login page, e.g. "kubernetes-prod".
+	LoginLabel         string
 	DataDir            string
 	// ImpersonatorTokenFile enables LDAP logins.
 	ImpersonatorTokenFile string
@@ -58,6 +60,7 @@ func loadConfig() (Config, error) {
 	flag.StringVar(&c.TLSKey, "tls-key", env("WEBCONSOLE_TLS_KEY", ""), "console TLS key")
 	flag.BoolVar(&c.SecureCookie, "secure-cookie", envBool("WEBCONSOLE_SECURE_COOKIE"), "set the Secure cookie flag (needed behind a TLS proxy)")
 	flag.StringVar(&c.ClusterName, "cluster-name", env("WEBCONSOLE_CLUSTER_NAME", "kubernetes"), "cluster name shown in the UI")
+	flag.StringVar(&c.LoginLabel, "login-label", env("WEBCONSOLE_LOGIN_LABEL", ""), "text in the top left corner of the login page, e.g. kubernetes-prod")
 	flag.StringVar(&c.DataDir, "data-dir", env("WEBCONSOLE_DATA_DIR", "data"), "directory for settings edited in the UI")
 	flag.StringVar(&c.ImpersonatorTokenFile, "impersonator-token-file", env("WEBCONSOLE_IMPERSONATOR_TOKEN_FILE", ""), "service account token used to impersonate LDAP users")
 	flag.StringVar(&c.PrometheusURL, "prometheus-url", env("WEBCONSOLE_PROMETHEUS_URL", ""), "Prometheus URL, for the graphs of nodes and pods")
