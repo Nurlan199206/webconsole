@@ -19,6 +19,8 @@ export default function ResourceList() {
   return <List key={res} def={def} />
 }
 
+const SELECT_KEY = 'webconsole.select.pods'
+
 function List({ def }: { def: ResourceDef }) {
   const { ns } = useProject()
   const [params, setParams] = useSearchParams()
@@ -36,6 +38,14 @@ function List({ def }: { def: ResourceDef }) {
   const [widths, setWidths] = useState(() => loadWidths(def.key))
   const [managing, setManaging] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  // The checkboxes and the Actions menu of the pod list can be switched off; remembered in the browser.
+  const [selecting, setSelecting] = useState(() => { try { return localStorage.getItem(SELECT_KEY) !== 'off' } catch { return true } })
+  const toggleSelecting = () => {
+    setSelecting(!selecting)
+    setSelected(new Set())
+    try { localStorage.setItem(SELECT_KEY, selecting ? 'off' : 'on') } catch { /* private mode */ }
+  }
+  const selectable = def.key === 'pods' && selecting
   const rowKey = (o: K8sObject) => o.metadata.uid ?? `${o.metadata.namespace}/${o.metadata.name}`
   const changeWidths = (next: Record<string, number>) => { setWidths(next); saveWidths(def.key, next) }
   const changeOrder = (next: string[]) => { setOrder(next); saveOrder(def.key, next) }
@@ -92,7 +102,16 @@ function List({ def }: { def: ResourceDef }) {
           <span className="muted">{data && `Total: ${items.length}`}</span>
           {def.key === 'pods' && <span className="spacer" />}
           {def.key === 'pods' && (
-            <BulkPodActions pods={items.filter((o) => selected.has(rowKey(o)))} onDone={() => { setSelected(new Set()); reload() }} />
+            <label className="select-toggle">
+              <input type="checkbox" checked={selecting} onChange={toggleSelecting} />
+              <span className="select-label">{selecting ? 'Hide selection' : 'Enable selection'}</span>
+            </label>
+          )}
+          {def.key === 'pods' && (
+            // kept in the layout (only hidden) so that nothing moves when the selection is switched
+            <span className="bulk" style={{ visibility: selectable ? 'visible' : 'hidden' }}>
+              <BulkPodActions pods={items.filter((o) => selected.has(rowKey(o)))} onDone={() => { setSelected(new Set()); reload() }} />
+            </span>
           )}
         </div>
         {def.key === 'routes' && (error as { status?: number } | undefined)?.status === 404
@@ -104,7 +123,7 @@ function List({ def }: { def: ResourceDef }) {
             onSave={(next, restored) => { setPrefs(next); savePrefs(def.key, next); if (restored) { changeOrder([]); changeWidths({}) } }} />
         )}
         {loading ? <Loading /> : data && <Table columns={columns} rows={items} rowKey={rowKey}
-          selection={def.key === 'pods' ? { selected, onChange: setSelected } : undefined}
+          selection={selectable ? { selected, onChange: setSelected } : undefined}
           onMove={(from, to) => changeOrder(moveColumn(fullOrder, from, to))}
           widths={widths} onResize={(next) => changeWidths({ ...widths, ...next })} />}
       </div>

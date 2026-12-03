@@ -28,7 +28,7 @@ export default function BulkPodActions({ pods, onDone }: { pods: K8sObject[]; on
 
   return (
     <>
-      {pods.length > 0 && <span className="muted">Selected: {pods.length}</span>}
+      <span className="muted selected-count">{pods.length > 0 && `Selected: ${pods.length}`}</span>
       {pods.length
         ? <Menu label="Actions ▾" items={[
             { label: pods.length > 1 ? 'Restart Pods' : 'Restart Pod', run: () => setMode('restart') },
