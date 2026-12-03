@@ -10,7 +10,7 @@ const busy = /Pending|Creating|Terminating|Init|Progressing|Released|Updating/
 export const statusTone = (value: string) =>
   bad.test(value) ? 'bad' : busy.test(value) || value.includes('SchedulingDisabled') ? 'busy' : good.includes(value) ? 'good' : ''
 
-type StatusIconName = 'check' | 'error' | 'warning' | 'pending' | 'progress' | 'ban' | 'pause' | 'unknown'
+type StatusIconName = 'check' | 'error' | 'warning' | 'pending' | 'progress' | 'ban' | 'pause' | 'info' | 'unknown'
 
 // Outlined icons: a thin ring (a triangle for warnings) with a symbol of the same color.
 const symbols: Record<StatusIconName, ReactNode> = {
@@ -21,6 +21,7 @@ const symbols: Record<StatusIconName, ReactNode> = {
   progress: <path className="spin" d="M12 6.5a5.5 5.5 0 1 1-5.5 5.5" />,
   ban: <><circle cx="12" cy="12" r="5" /><path d="M8.5 15.5l7-7" /></>,
   pause: <path d="M9.6 8.2v7.6M14.4 8.2v7.6" />,
+  info: <path d="M12 11v5.5M12 7.6v.1" />,
   unknown: <path d="M9.6 9.7a2.5 2.5 0 1 1 4 2c-.9.6-1.6 1.1-1.6 2.2M12 17.2v.1" />,
 }
 
@@ -39,7 +40,8 @@ export function Status({ value }: { value?: string }) {
   if (!value) return <>—</>
   const icon: StatusIconName =
     /Terminating/.test(value) ? 'ban'
-    : /NotReady/.test(value) ? 'warning'
+    : /NotReady|^Warning$/.test(value) ? 'warning'
+    : value === 'Normal' ? 'info'
     : bad.test(value) ? 'error'
     : /Pending/.test(value) ? 'pending'
     : busy.test(value) ? 'progress'

@@ -167,6 +167,7 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .status-icon.si-check { color: var(--good); }
 .status-icon.si-error { color: var(--danger); }
 .status-icon.si-warning { color: #f0ab00; }
+.status-icon.si-info { color: #2b9af3; }
 .status-icon.si-pending { color: #ec7a08; }
 .status-icon.si-progress { color: #06c; }
 .status-icon .spin { transform-origin: 12px 12px; animation: status-spin 1.2s linear infinite; }
