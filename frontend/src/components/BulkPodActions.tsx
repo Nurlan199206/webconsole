@@ -10,7 +10,12 @@ type Mode = 'delete' | 'restart'
 const owned = (pod: K8sObject) => !!pod.metadata.ownerReferences?.length
 
 /** Delete the selected pods, or restart them (delete, so that their controllers create new ones). */
-export default function BulkPodActions({ pods, onDone }: { pods: K8sObject[]; onDone: () => void }) {
+export default function BulkPodActions({ pods, selecting, onToggleSelecting, onDone }: {
+  pods: K8sObject[]
+  selecting: boolean
+  onToggleSelecting: () => void
+  onDone: () => void
+}) {
   const [mode, setMode] = useState<Mode | null>(null)
   const def = builtinByKind('Pod')!
 
@@ -29,12 +34,12 @@ export default function BulkPodActions({ pods, onDone }: { pods: K8sObject[]; on
   return (
     <>
       <span className="muted selected-count">{pods.length > 0 && `Selected: ${pods.length}`}</span>
-      {pods.length
-        ? <Menu label="Actions ▾" items={[
-            { label: pods.length > 1 ? 'Restart Pods' : 'Restart Pod', run: () => setMode('restart') },
-            { label: pods.length > 1 ? 'Delete Pods' : 'Delete Pod', run: () => setMode('delete') },
-          ]} />
-        : <button className="btn menu-toggle" disabled>Actions<span className="caret" aria-hidden /></button>}
+      <Menu label="Actions ▾" items={[
+        { label: selecting ? 'Hide selection' : 'Enable selection', run: onToggleSelecting },
+        // nothing to restart or delete until pods are ticked, so these cannot be clicked by accident
+        { label: pods.length > 1 ? 'Restart Pods' : 'Restart Pod', run: () => setMode('restart'), disabled: !pods.length },
+        { label: pods.length > 1 ? 'Delete Pods' : 'Delete Pod', run: () => setMode('delete'), disabled: !pods.length },
+      ]} />
       {mode && (
         <FormDialog title={mode === 'delete' ? `Delete ${pods.length} Pod${pods.length > 1 ? 's' : ''}?` : `Restart ${targets.length} Pod${targets.length === 1 ? '' : 's'}?`}
           confirm={mode === 'delete' ? 'Delete' : 'Restart'} danger={mode === 'delete'} disabled={!targets.length}

@@ -414,7 +414,6 @@ input:not([type=checkbox]) { min-width: 0; }
 .select-cell { width: 40px; padding-right: 0; }
 .table tr.selected { background: var(--hover); }
 .bulk-list { max-height: 220px; overflow: auto; margin: 8px 0 0; padding-left: 20px; font-family: monospace; font-size: 13px; }
-.select-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
-.select-label { display: inline-block; min-width: 118px; }
-.bulk { display: inline-flex; align-items: center; gap: 12px; }
 .selected-count { display: inline-block; min-width: 96px; text-align: right; }
+.menu button:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.menu button:disabled:hover { background: none; }

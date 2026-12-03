@@ -102,16 +102,8 @@ function List({ def }: { def: ResourceDef }) {
           <span className="muted">{data && `Total: ${items.length}`}</span>
           {def.key === 'pods' && <span className="spacer" />}
           {def.key === 'pods' && (
-            <label className="select-toggle">
-              <input type="checkbox" checked={selecting} onChange={toggleSelecting} />
-              <span className="select-label">{selecting ? 'Hide selection' : 'Enable selection'}</span>
-            </label>
-          )}
-          {def.key === 'pods' && (
-            // kept in the layout (only hidden) so that nothing moves when the selection is switched
-            <span className="bulk" style={{ visibility: selectable ? 'visible' : 'hidden' }}>
-              <BulkPodActions pods={items.filter((o) => selected.has(rowKey(o)))} onDone={() => { setSelected(new Set()); reload() }} />
-            </span>
+            <BulkPodActions pods={items.filter((o) => selected.has(rowKey(o)))} selecting={selecting} onToggleSelecting={toggleSelecting}
+              onDone={() => { setSelected(new Set()); reload() }} />
           )}
         </div>
         {def.key === 'routes' && (error as { status?: number } | undefined)?.status === 404

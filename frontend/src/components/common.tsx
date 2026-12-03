@@ -99,6 +99,7 @@ export function Modal({ title, children, onClose }: { title: string; children: R
 export interface MenuItem {
   label: string
   run: () => void
+  disabled?: boolean
 }
 
 export function Menu({ items, label = '⋮' }: { items: MenuItem[]; label?: string }) {
@@ -142,7 +143,7 @@ export function Menu({ items, label = '⋮' }: { items: MenuItem[]; label?: stri
       {pos && (
         <div className="menu" style={pos} role="menu">
           {items.map((i) => (
-            <button key={i.label} role="menuitem" onClick={i.run}>{i.label}</button>
+            <button key={i.label} role="menuitem" disabled={i.disabled} onClick={i.run}>{i.label}</button>
           ))}
         </div>
       )}
