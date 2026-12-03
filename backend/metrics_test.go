@@ -58,6 +58,9 @@ func TestMetrics(t *testing.T) {
 	if resp, body := do(t, http.MethodGet, ts.URL+"/api/metrics/pod-sparks?namespace=demo", "", cookie, nil); resp.StatusCode != http.StatusOK || !strings.Contains(body, `"cpu"`) {
 		t.Fatalf("pod sparks: %d %s", resp.StatusCode, body)
 	}
+	if resp, body := do(t, http.MethodGet, ts.URL+"/api/metrics/node-sparks", "", cookie, nil); resp.StatusCode != http.StatusOK || !strings.Contains(body, `"memory"`) {
+		t.Fatalf("node sparks: %d %s", resp.StatusCode, body)
+	}
 	for path, want := range map[string]int{
 		"/api/metrics/pod-sparks?namespace=secret-ns": http.StatusForbidden,
 		`/api/metrics/pod-sparks?namespace=a%22%7D`:   http.StatusBadRequest,
@@ -67,6 +70,14 @@ func TestMetrics(t *testing.T) {
 	} {
 		if resp, _ := do(t, http.MethodGet, ts.URL+path, "", cookie, nil); resp.StatusCode != want {
 			t.Errorf("%s: %d, want %d", path, resp.StatusCode, want)
+		}
+	}
+}
+
+func TestNodeKey(t *testing.T) {
+	for nodename, want := range map[string]string{"worker1.example.com": "worker1", "worker1": "worker1", "10.0.0.5": "10.0.0.5", "": ""} {
+		if got := nodeKey(map[string]string{"nodename": nodename}); got != want {
+			t.Errorf("%q: %q, want %q", nodename, got, want)
 		}
 	}
 }

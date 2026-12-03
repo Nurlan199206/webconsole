@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Badge, Labels, ResourceLink, Status } from './components/common'
 import type { Column } from './components/Table'
 import type { Usage } from './hooks'
-import type { PodSparks } from './api'
+import type { Sparks } from './api'
 import Spark from './components/Spark'
 import { age, detailsUrl, eventTime, formatCpu, formatMemory, nodeRoles, nodeStatus, parseQuantity, podStatus, restarts, routeStatus, routeUrl, usageKey, type K8sObject, type ResourceDef } from './k8s'
 
@@ -177,10 +177,13 @@ export function additionalColumnsFor(def: ResourceDef): Col[] {
   return out
 }
 
+/** The node graphs are keyed by the short host name of node-exporter (an address stays whole). */
+const shortHost = (name: string) => (/^[\d.]+$|:/.test(name) ? name : name.split('.')[0])
+
 /** Live CPU and memory; for nodes also the share of what can be allocated. */
-function usageColumns(def: ResourceDef, usage: Usage, sparks?: PodSparks): Col[] {
+function usageColumns(def: ResourceDef, usage: Usage, sparks?: Sparks): Col[] {
   const column = (title: string, key: 'cpu' | 'memory', format: (v: number) => string): Col => {
-    const graphOf = (o: K8sObject) => (def.key === 'pods' ? sparks?.[key]?.[`${o.metadata.namespace}/${o.metadata.name}`] : undefined)
+    const graphOf = (o: K8sObject) => sparks?.[key]?.[def.key === 'nodes' ? shortHost(o.metadata.name) : `${o.metadata.namespace}/${o.metadata.name}`]
     // Without metrics-server the last sample of the graph is the best number there is.
     const get = (o: K8sObject) => usage.items.get(usageKey(o.metadata.namespace, o.metadata.name))?.[key] ?? graphOf(o)?.at(-1)?.[1]
     return {
@@ -202,7 +205,7 @@ function usageColumns(def: ResourceDef, usage: Usage, sparks?: PodSparks): Col[]
   return [column('CPU', 'cpu', formatCpu), column('Memory', 'memory', formatMemory)]
 }
 
-export function columnsFor(def: ResourceDef, showNamespace: boolean, usage?: Usage, sparks?: PodSparks): Col[] {
+export function columnsFor(def: ResourceDef, showNamespace: boolean, usage?: Usage, sparks?: Sparks): Col[] {
   const ns = showNamespace && def.namespaced ? [nsColumn] : []
   if (def.key === 'events') return [...ns, ...eventColumns]
   return [nameColumn(def), ...ns, ...(extra[def.key] ?? []), ...(usage ? usageColumns(def, usage, sparks) : []), ageColumn]

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { getPodSparks, k8s, k8sRaw, type Me, type PodSparks } from './api'
+import { getNodeSparks, getPodSparks, k8s, k8sRaw, type Me, type Sparks } from './api'
 import { usageByName, type K8sObject, type PodOrNodeUsage } from './k8s'
 import { applyWatchEvent, lineSplitter, objectKey, sortedItems, type WatchEvent } from './watch'
 
@@ -169,9 +169,11 @@ export function useUsage(resource: string, ns?: string): Usage | undefined {
   return path ? { items, error } : undefined
 }
 
-/** Small graphs for the pod list. Quiet on purpose: without Prometheus or the right to read it, the list just has no graphs. */
-export function usePodSparks(enabled: boolean, ns: string): PodSparks | undefined {
-  const [sparks, setSparks] = useState<{ ns: string; data: PodSparks }>()
+/** Small graphs for the pod and node lists. Quiet on purpose: without Prometheus or the right to read it, the list just has no graphs. */
+export function useSparks(kind: string, project: string): Sparks | undefined {
+  const enabled = kind === 'pods' || kind === 'nodes'
+  const ns = kind === 'nodes' ? '' : project // nodes belong to no project
+  const [sparks, setSparks] = useState<{ kind: string; ns: string; data: Sparks }>()
   useEffect(() => {
     if (!enabled) return
     const ctrl = new AbortController()
@@ -179,17 +181,17 @@ export function usePodSparks(enabled: boolean, ns: string): PodSparks | undefine
     const run = async () => {
       if (!document.hidden) {
         try {
-          const data = await getPodSparks(ns, ctrl.signal)
+          const data = await (kind === 'nodes' ? getNodeSparks(ctrl.signal) : getPodSparks(ns, ctrl.signal))
           if (ctrl.signal.aborted) return
-          setSparks({ ns, data })
+          setSparks({ kind, ns, data })
         } catch { if (ctrl.signal.aborted) return }
       }
       timer = window.setTimeout(run, 60_000)
     }
     run()
     return () => { ctrl.abort(); clearTimeout(timer) }
-  }, [enabled, ns])
-  return enabled && sparks?.ns === ns && sparks.data.configured ? sparks.data : undefined
+  }, [enabled, kind, ns])
+  return enabled && sparks?.kind === kind && sparks.ns === ns && sparks.data.configured ? sparks.data : undefined
 }
 
 export const MeContext = createContext<{ me: Me; signOut: () => void }>(null!)

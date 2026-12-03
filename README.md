@@ -48,7 +48,8 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 ## Features
 
 - Sign-in with an API token or an LDAP account; LDAP is configured in the UI.
-- Live CPU and memory of pods, containers and nodes (needs metrics-server).
+- Live CPU and memory of pods, containers and nodes (needs metrics-server), with small graphs of the last hour in the
+  pod and node lists (needs Prometheus).
 - Selectable color of buttons, menu highlights, the Overview and the login page, remembered in the browser.
 - Light and dark theme, following the system preference until chosen.
 - Pod count with ▲ ▼ arrows on the page of a Deployment, StatefulSet or ReplicaSet, and a Metrics tab of a Deployment,
@@ -160,7 +161,8 @@ Start the console with the address of Prometheus, for example
 querier of OpenShift does), add `-prometheus-token-file` and `-prometheus-ca-file`.
 
 Prometheus does not check Kubernetes permissions, so the browser cannot send queries: the console shows the graphs of
-a node, pod or workload only to users who may `get` it (a workload also needs `list` of its pods), and runs its own fixed queries. The node graphs need node-exporter
+a node, pod or workload only to users who may `get` it (a workload also needs `list` of its pods), and the small graphs
+of the pod and node lists to users who may `list` them; it runs its own fixed queries. The node graphs need node-exporter
 (`node_uname_info` must carry the node's host name); the pod graphs need the cAdvisor metrics. With containerd
 (k3s) cAdvisor reports no filesystem usage of containers, so that graph stays empty.
 

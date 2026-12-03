@@ -130,19 +130,41 @@ func (p *prometheus) queryRange(ctx context.Context, query string, end time.Time
 // maxSparkSeries bounds the answer of a cluster with very many pods.
 const maxSparkSeries = 3000
 
-// queryRangeByPod returns one series per pod, keyed "namespace/pod".
-func (p *prometheus) queryRangeByPod(ctx context.Context, query string, end time.Time, span, step time.Duration) (map[string][][2]float64, error) {
+// queryRangeBy returns one series per object, keyed by keyOf of its labels; "" skips a series.
+func (p *prometheus) queryRangeBy(ctx context.Context, query string, end time.Time, span, step time.Duration, keyOf func(map[string]string) string) (map[string][][2]float64, error) {
 	results, err := p.rangeResults(ctx, query, end, span, step)
 	out := map[string][][2]float64{}
 	for _, r := range results {
 		if len(out) >= maxSparkSeries {
 			break
 		}
-		if r.Metric["pod"] != "" {
-			out[r.Metric["namespace"]+"/"+r.Metric["pod"]] = samples(r.Values)
+		if key := keyOf(r.Metric); key != "" {
+			out[key] = samples(r.Values)
 		}
 	}
 	return out, err
+}
+
+// podKey keys the series of a pod "namespace/pod".
+func podKey(m map[string]string) string {
+	if m["pod"] == "" {
+		return ""
+	}
+	return m["namespace"] + "/" + m["pod"]
+}
+
+// nodeKey keys the series of a node by its short host name, which the node list
+// matches with the short form of the node name, as nodeQueries does.
+func nodeKey(m map[string]string) string {
+	return shortHost(m["nodename"])
+}
+
+func shortHost(name string) string {
+	if _, err := netip.ParseAddr(name); err == nil {
+		return name
+	}
+	short, _, _ := strings.Cut(name, ".")
+	return short
 }
 
 // Names go into PromQL strings, so only what Kubernetes allows is accepted.
@@ -229,6 +251,15 @@ func podSparkQueries(namespace string) map[string]string {
 	}
 }
 
+// nodeSparkQueries: the usage of every node from node-exporter, as on the page of a node.
+func nodeSparkQueries() map[string]string {
+	const on = ` * on(instance) group_left(nodename) node_uname_info`
+	return map[string]string{
+		"cpu":    `sum by (nodename) (rate(node_cpu_seconds_total{mode!~"idle|iowait|steal"}[5m])` + on + `)`,
+		"memory": `sum by (nodename) ((node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)` + on + `)`,
+	}
+}
+
 // mayGet asks the API server whether the user may read the object.
 func (s *server) mayGet(ctx context.Context, ss session, resource, namespace, name string) (bool, error) {
 	return s.may(ctx, ss, "get", resource, namespace, name)
@@ -281,14 +312,29 @@ func (s *server) handlePodSparks(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid name")
 		return
 	}
-	allowed, err := s.may(r.Context(), ss, "list", "pods", namespace, "")
+	s.serveSparks(w, r, ss, "pods", namespace, podSparkQueries(namespace), podKey)
+}
+
+// handleNodeSparks gives the last hour of every node, for the node list; the user must be allowed to list nodes.
+func (s *server) handleNodeSparks(w http.ResponseWriter, r *http.Request) {
+	_, ss, ok := s.currentSession(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "no active session")
+		return
+	}
+	s.serveSparks(w, r, ss, "nodes", "", nodeSparkQueries(), nodeKey)
+}
+
+// serveSparks answers with one short series per object, after checking that the user may list them.
+func (s *server) serveSparks(w http.ResponseWriter, r *http.Request, ss session, resource, namespace string, queries map[string]string, keyOf func(map[string]string) string) {
+	allowed, err := s.may(r.Context(), ss, "list", resource, namespace, "")
 	if err != nil {
 		log.Printf("metrics access review: %v", err)
 		writeError(w, http.StatusBadGateway, "the cluster API server is unavailable")
 		return
 	}
 	if !allowed {
-		writeError(w, http.StatusForbidden, "you are not allowed to list these pods")
+		writeError(w, http.StatusForbidden, "you are not allowed to list these "+resource)
 		return
 	}
 	if s.prometheus == nil {
@@ -303,9 +349,9 @@ func (s *server) handlePodSparks(w http.ResponseWriter, r *http.Request) {
 		failed error
 		end    = time.Now()
 	)
-	for key, query := range podSparkQueries(namespace) {
+	for key, query := range queries {
 		wg.Go(func() {
-			data, err := s.prometheus.queryRangeByPod(r.Context(), query, end, span, step)
+			data, err := s.prometheus.queryRangeBy(r.Context(), query, end, span, step, keyOf)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
