@@ -11,7 +11,9 @@ export const builtins: ResourceDef[] = [
   def('events', 'Event'),
   def('pods', 'Pod'),
   def('deployments', 'Deployment', 'apps'),
+  def('deploymentconfigs', 'DeploymentConfig', 'apps.openshift.io'),
   def('statefulsets', 'StatefulSet', 'apps'),
+  def('replicationcontrollers', 'ReplicationController'),
   def('daemonsets', 'DaemonSet', 'apps'),
   def('replicasets', 'ReplicaSet', 'apps'),
   def('jobs', 'Job', 'batch'),
@@ -45,12 +47,12 @@ export const navigation: { title: string; items: { key: string; title: string }[
   { title: 'Home', items: [{ key: 'namespaces', title: 'Projects' }, { key: 'events', title: 'Events' }] },
   {
     title: 'Workloads',
-    items: ['Pods', 'Deployments', 'StatefulSets', 'DaemonSets', 'ReplicaSets', 'Jobs', 'CronJobs', 'HorizontalPodAutoscalers', 'PodDisruptionBudgets']
+    items: ['Pods', 'Deployments', 'DeploymentConfigs', 'StatefulSets', 'Secrets', 'ConfigMaps', '-', 'CronJobs', 'Jobs', 'DaemonSets', 'ReplicaSets', 'ReplicationControllers', 'HorizontalPodAutoscalers']
       .map((title) => ({ key: title.toLowerCase(), title })),
   },
   { title: 'Networking', items: ['Services', 'Routes', 'Ingresses', 'NetworkPolicies'].map((title) => ({ key: title.toLowerCase(), title })) },
   { title: 'Storage', items: ['PersistentVolumeClaims', 'PersistentVolumes', 'StorageClasses'].map((title) => ({ key: title.toLowerCase(), title })) },
-  { title: 'Configuration', items: ['ConfigMaps', 'Secrets', 'ResourceQuotas', 'LimitRanges'].map((title) => ({ key: title.toLowerCase(), title })) },
+  { title: 'Configuration', items: ['PodDisruptionBudgets', 'ResourceQuotas', 'LimitRanges'].map((title) => ({ key: title.toLowerCase(), title })) },
   { title: 'Compute', items: [{ key: 'nodes', title: 'Nodes' }] },
   {
     title: 'User Management',

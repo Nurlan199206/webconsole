@@ -93,7 +93,7 @@ export default function Layout() {
                   <span className="nav-title">{s.title}</span>
                 </summary>
                 <div className="nav-items">
-                {s.items.map((i) => <NavLink key={i.key} to={`/r/${i.key}`}>{i.title}</NavLink>)}
+                {s.items.map((i) => i.key === '-' ? <hr key="sep" className="nav-sep" /> : <NavLink key={i.key} to={`/r/${i.key}`}>{i.title}</NavLink>)}
                 {s.title === 'Administration' && me.isAdmin && <NavLink to="/settings/ldap">LDAP authentication</NavLink>}
                 </div>
               </details>

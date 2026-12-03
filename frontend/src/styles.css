@@ -103,6 +103,7 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .sidebar summary:focus-visible, .sidebar a:focus-visible { outline: 2px solid var(--accent-light); outline-offset: -2px; }
 .nav-title { flex: 1; }
 .nav-items { margin: 2px 0 6px 32px; }
+.nav-sep { border: 0; border-top: 1px solid var(--border, #444); margin: 8px 8px 8px 0; }
 .content { grid-column: 2; overflow: auto; padding: 0 24px 32px; min-width: 0; }
 .project-bar { margin: 0 -24px; padding: 8px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .project-label { display: flex; align-items: center; gap: 8px; }
