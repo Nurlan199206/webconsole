@@ -89,7 +89,7 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .sidebar a { display: block; padding: 8px 12px; margin: 1px 0; border-radius: 6px; color: #b8b8b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .12s, color .12s; }
 .sidebar a:hover { background: rgba(255,255,255,.06); color: #fff; text-decoration: none; }
 /* the selected item is marked by underlined text, without a highlight */
-.sidebar a.active { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent-light); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.sidebar a.active { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: #fff; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .sidebar a.nav-top, .sidebar summary { display: flex; align-items: center; gap: 12px; padding: 10px 12px; font-size: 16px; font-weight: 600; color: #e6e9ef; }
 .nav-icon { width: 20px; height: 20px; flex: none; color: #8a8a8a; transition: color .12s; }
 .sidebar a.active .nav-icon { color: var(--accent-light); }
