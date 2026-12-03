@@ -257,7 +257,8 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .terminal { height: calc(100vh - 340px); min-height: 320px; background: #000; padding: 8px; overflow: hidden; }
 .terminal > div { height: 100%; }
 
-.login { position: relative; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 20% 0%, #1f3b6e, #151515 65%); padding: 16px; }
+/* Dark in both themes, as the OpenShift login: near-black with faint facets and line work */
+.login { position: relative; min-height: 100vh; display: grid; place-items: center; background: #151515 url('./assets/login-bg.svg') center / cover no-repeat; padding: 16px; }
 .login-box { width: min(460px, 100%); }
 .login-brand { color: #fff; font-size: 26px; font-weight: 600; margin-bottom: 20px; text-align: center; }
 input:not([type=checkbox]) { min-width: 0; }
@@ -272,7 +273,6 @@ input:not([type=checkbox]) { min-width: 0; }
 .login-card input:not([type=checkbox]), .login-card textarea { border-radius: 0; }
 .theme-toggle { display: inline-flex; align-items: center; padding: 7px; }
 .login-theme { position: absolute; top: 16px; right: 16px; color: #fff; }
-:root[data-theme=dark] .login { background: radial-gradient(circle at 20% 0%, #14233f, #0b0c0e 65%); }
 .swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin-bottom: 16px; }
 .swatch { aspect-ratio: 1; border: 2px solid transparent; border-radius: 4px; cursor: pointer; font-weight: 700; padding: 0; }
 .swatch[aria-pressed=true] { border-color: var(--text); }
