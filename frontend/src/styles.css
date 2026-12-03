@@ -257,8 +257,20 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .terminal { height: calc(100vh - 340px); min-height: 320px; background: #000; padding: 8px; overflow: hidden; }
 .terminal > div { height: 100%; }
 
-/* Dark in both themes, as the OpenShift login: near-black with faint facets and line work */
-.login { position: relative; min-height: 100vh; display: grid; place-items: center; background: #151515 url('./assets/login-bg.svg') center / cover no-repeat; padding: 16px; }
+/* Dark in both themes, as the OpenShift login: a slowly shifting grey-black gradient
+   with a tapering red line near the bottom (assets/login-bg.svg). */
+.login {
+  position: relative; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+  background-color: #0d0d0d;
+  background-image: url('./assets/login-bg.svg'),
+    linear-gradient(120deg, #0a0a0a 0%, #1d1d1d 22%, #0e0e0e 42%, #2a2a2a 58%, #111 76%, #1c1c1c 100%);
+  background-size: cover, 300% 300%;
+  background-position: center bottom, 0% 50%;
+  background-repeat: no-repeat;
+  animation: login-shimmer 20s ease-in-out infinite alternate;
+}
+@keyframes login-shimmer { to { background-position: center bottom, 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { .login { animation: none; } }
 .login-box { width: min(460px, 100%); }
 .login-brand { color: #fff; font-size: 26px; font-weight: 600; margin-bottom: 20px; text-align: center; }
 input:not([type=checkbox]) { min-width: 0; }

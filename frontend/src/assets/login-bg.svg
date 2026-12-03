@@ -1,40 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <!-- Red accent near the bottom: thick on the left, tapering to a hairline on the right.
+       The grey-black shimmer underneath is a CSS gradient (styles.css, .login). -->
   <defs>
-    <linearGradient id="glow" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".07" />
-      <stop offset=".6" stop-color="#ffffff" stop-opacity="0" />
-    </linearGradient>
-    <linearGradient id="facet" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2e2e2e" />
-      <stop offset="1" stop-color="#151515" />
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ee0000" />
+      <stop offset=".7" stop-color="#c9190b" />
+      <stop offset="1" stop-color="#a30000" stop-opacity=".35" />
     </linearGradient>
   </defs>
-  <rect width="1600" height="900" fill="#151515" />
-  <rect width="1600" height="900" fill="url(#glow)" />
-
-  <!-- large angled facets on the right -->
-  <polygon points="980,0 1600,0 1600,520 1260,900 760,900" fill="url(#facet)" opacity=".85" />
-  <polygon points="1180,0 1600,0 1600,330 1420,900 1040,900" fill="#1f1f1f" opacity=".9" />
-  <polygon points="1380,0 1600,0 1600,900 1500,900" fill="#262626" opacity=".8" />
-
-  <!-- thin line work -->
-  <g fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="1">
-    <path d="M760 900 980 0" />
-    <path d="M1040 900 1180 0" />
-    <path d="M1260 900 1600 520" />
-    <path d="M1420 900 1600 330" />
-    <path d="M0 640 C 260 560 420 760 700 700 S 1100 540 1600 600" />
-    <path d="M0 700 C 280 620 460 820 740 760 S 1140 600 1600 660" stroke-opacity=".05" />
-    <path d="M0 760 C 300 680 500 880 780 820 S 1180 660 1600 720" stroke-opacity=".035" />
-  </g>
-
-  <!-- small nodes along the lines -->
-  <g fill="#ffffff" fill-opacity=".12">
-    <circle cx="700" cy="700" r="2.5" />
-    <circle cx="1040" cy="900" r="2.5" />
-    <circle cx="980" cy="0" r="2.5" />
-    <circle cx="1260" cy="900" r="2.5" />
-    <circle cx="420" cy="676" r="2" />
-    <circle cx="1100" cy="574" r="2" />
-  </g>
+  <path d="M0 816 C 480 800 1040 786 1600 770 L1600 771.5 C 1040 789 480 806 0 830 Z" fill="url(#red)" />
 </svg>
