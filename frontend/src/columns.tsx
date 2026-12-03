@@ -194,8 +194,8 @@ function usageColumns(def: ResourceDef, usage: Usage, sparks?: Sparks): Col[] {
         if (value === undefined) return <span title={usage.error ? `Metrics unavailable: ${usage.error.message}` : 'No data yet'}>—</span>
         const total = def.key === 'nodes' ? parseQuantity(o.status?.allocatable?.[key]) : 0
         return (
-          <span className="nowrap usage-cell">
-            {format(value)}{total > 0 && ` (${Math.round((value / total) * 100)}%)`}
+          <span className={`nowrap usage-cell${total > 0 ? ' usage-cell-share' : ''}`}>
+            <span className="usage-value">{format(value)}{total > 0 && ` (${Math.round((value / total) * 100)}%)`}</span>
             {sparks && <Spark points={graphOf(o)} format={format} label={title} />}
           </span>
         )
