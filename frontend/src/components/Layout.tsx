@@ -5,7 +5,6 @@ import { ProjectContext, useK8s, useMe } from '../hooks'
 import type { K8sObject } from '../k8s'
 import { byKey, navigation } from '../resourceDefs'
 import { Logo, Menu } from './common'
-import NavIcon from './NavIcon'
 import ThemeToggle from './ThemeToggle'
 import ButtonColor from './ButtonColor'
 
@@ -85,11 +84,10 @@ export default function Layout() {
         </header>
         {navOpen && (
           <nav className="sidebar">
-            <NavLink to="/" end className="nav-top"><NavIcon name="Overview" />Overview</NavLink>
+            <NavLink to="/" end className="nav-top">Overview</NavLink>
             {navigation.map((s) => (
               <details key={s.title} open={!collapsed.includes(s.title)} onToggle={(e) => toggleSection(s.title, e.currentTarget.open)}>
                 <summary>
-                  <NavIcon name={s.title} />
                   <span className="nav-title">{s.title}</span>
                 </summary>
                 <div className="nav-items">
