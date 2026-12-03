@@ -11,7 +11,9 @@ const MIN_WIDTH = 50
 const DEFAULT_WIDTH = 150 // a column shown after the others were resized
 const MENU_WIDTH = 56
 
-export function Table<T>({ columns, rows, rowKey, empty = 'Nothing found', onMove, widths, onResize }: {
+const SELECT_WIDTH = 40
+
+export function Table<T>({ columns, rows, rowKey, empty = 'Nothing found', onMove, widths, onResize, selection }: {
   columns: Column<T>[]
   rows: T[]
   rowKey: (row: T) => string
@@ -21,6 +23,8 @@ export function Table<T>({ columns, rows, rowKey, empty = 'Nothing found', onMov
   widths?: Record<string, number>
   /** when given, titled columns can be made narrower and wider */
   onResize?: (widths: Record<string, number>) => void
+  /** when given, every row gets a checkbox; the keys of the selected rows */
+  selection?: { selected: Set<string>; onChange: (next: Set<string>) => void }
 }) {
   const [sort, setSort] = useState<{ col: string; dir: 1 | -1 } | null>(null)
   const [page, setPage] = useState(0)
@@ -30,14 +34,15 @@ export function Table<T>({ columns, rows, rowKey, empty = 'Nothing found', onMov
   const sizes = resize?.now ?? widths ?? {}
   const fixed = Object.keys(sizes).length > 0
   const widthOf = (title: string) => (title ? sizes[title] ?? DEFAULT_WIDTH : undefined)
-  const total = columns.reduce((sum, c) => sum + (widthOf(c.title) ?? MENU_WIDTH), 0)
+  const total = columns.reduce((sum, c) => sum + (widthOf(c.title) ?? MENU_WIDTH), selection ? SELECT_WIDTH : 0)
   const startResize = (e: PointerEvent<HTMLSpanElement>, col: string) => {
     if (e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
     // Freeze what is on screen, so that only the dragged column changes.
     const start = { ...widths }
     e.currentTarget.closest('tr')!.querySelectorAll('th').forEach((th, i) => {
-      if (columns[i].title) start[columns[i].title] = Math.round(th.getBoundingClientRect().width)
+      const col = columns[i - (selection ? 1 : 0)]
+      if (col?.title) start[col.title] = Math.round(th.getBoundingClientRect().width)
     })
     setResize({ col, x: e.clientX, start, now: start })
   }
@@ -65,15 +70,31 @@ export function Table<T>({ columns, rows, rowKey, empty = 'Nothing found', onMov
     : rows
   const pages = Math.max(1, Math.ceil(sorted.length / PAGE))
   useEffect(() => { if (page >= pages) setPage(pages - 1) }, [page, pages])
+  const keys = rows.map(rowKey)
+  const chosen = selection ? keys.filter((k) => selection.selected.has(k)).length : 0
+  const toggle = (key: string) => {
+    const next = new Set(selection!.selected)
+    if (!next.delete(key)) next.add(key)
+    selection!.onChange(next)
+  }
+  const toggleAll = () => selection!.onChange(chosen === keys.length ? new Set() : new Set(keys))
 
   return (
     <div className="table-wrap">
       {/* the untitled menu column has no width and takes the space that is left */}
       <table className={`table ${fixed ? 'table-fixed' : ''}`}
         style={fixed ? { width: total, minWidth: columns.some((c) => !c.title) ? '100%' : undefined } : undefined}>
-        {fixed && <colgroup>{columns.map((c) => <col key={c.title} style={{ width: widthOf(c.title) }} />)}</colgroup>}
+        {fixed && <colgroup>{selection && <col style={{ width: SELECT_WIDTH }} />}{columns.map((c) => <col key={c.title} style={{ width: widthOf(c.title) }} />)}</colgroup>}
         <thead>
           <tr>
+            {selection && (
+              <th className="select-cell">
+                <input type="checkbox" aria-label="Select all" disabled={!keys.length}
+                  checked={!!keys.length && chosen === keys.length}
+                  ref={(el) => { if (el) el.indeterminate = chosen > 0 && chosen < keys.length }}
+                  onChange={toggleAll} />
+              </th>
+            )}
             {columns.map((c) => (
               <th key={c.title} aria-sort={sort?.col === c.title ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
                 {...(onMove && c.title ? {
@@ -120,7 +141,10 @@ export function Table<T>({ columns, rows, rowKey, empty = 'Nothing found', onMov
         </thead>
         <tbody>
           {sorted.slice(page * PAGE, (page + 1) * PAGE).map((r) => (
-            <tr key={rowKey(r)}>{columns.map((c) => <td key={c.title} className={c.title ? undefined : 'menu-cell'}>{c.render(r)}</td>)}</tr>
+            <tr key={rowKey(r)} className={selection?.selected.has(rowKey(r)) ? 'selected' : undefined}>
+              {selection && <td className="select-cell"><input type="checkbox" aria-label="Select row" checked={selection.selected.has(rowKey(r))} onChange={() => toggle(rowKey(r))} /></td>}
+              {columns.map((c) => <td key={c.title} className={c.title ? undefined : 'menu-cell'}>{c.render(r)}</td>)}
+            </tr>
           ))}
         </tbody>
       </table>

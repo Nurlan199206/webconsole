@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useActions } from '../components/actions'
 import { isVisible, loadOrder, loadPrefs, loadWidths, mergeOrder, moveColumn, saveOrder, savePrefs, saveWidths } from '../components/columnPrefs'
 import ManageColumns from '../components/ManageColumns'
+import BulkPodActions from '../components/BulkPodActions'
 import { ErrorAlert, Loading, Menu } from '../components/common'
 import { Table, type Column } from '../components/Table'
 import { additionalColumnsFor, columnsFor } from '../columns'
@@ -34,6 +35,8 @@ function List({ def }: { def: ResourceDef }) {
   const [order, setOrder] = useState(() => loadOrder(def.key))
   const [widths, setWidths] = useState(() => loadWidths(def.key))
   const [managing, setManaging] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const rowKey = (o: K8sObject) => o.metadata.uid ?? `${o.metadata.namespace}/${o.metadata.name}`
   const changeWidths = (next: Record<string, number>) => { setWidths(next); saveWidths(def.key, next) }
   const changeOrder = (next: string[]) => { setOrder(next); saveOrder(def.key, next) }
 
@@ -42,6 +45,16 @@ function List({ def }: { def: ResourceDef }) {
     return hay.toLowerCase().includes(filter.toLowerCase())
   })
   if (def.key === 'events') items.sort((a, b) => eventTime(b).localeCompare(eventTime(a)))
+
+  // Forget selected pods that are gone (deleted, or filtered out of the list).
+  const itemKeys = items.map(rowKey).join('\n')
+  useEffect(() => {
+    setSelected((old) => {
+      const present = new Set(itemKeys.split('\n'))
+      const next = new Set([...old].filter((k) => present.has(k)))
+      return next.size === old.size ? old : next
+    })
+  }, [itemKeys])
 
   // Additional columns go before Age, as in the OpenShift console.
   const defaults = columnsFor(def, !ns, usage, sparks)
@@ -77,6 +90,10 @@ function List({ def }: { def: ResourceDef }) {
             Manage columns
           </button>
           <span className="muted">{data && `Total: ${items.length}`}</span>
+          {def.key === 'pods' && <span className="spacer" />}
+          {def.key === 'pods' && (
+            <BulkPodActions pods={items.filter((o) => selected.has(rowKey(o)))} onDone={() => { setSelected(new Set()); reload() }} />
+          )}
         </div>
         {def.key === 'routes' && (error as { status?: number } | undefined)?.status === 404
           ? <div className="alert">This cluster has no Routes: the API route.openshift.io (OpenShift, or its CRD) is not installed.</div>
@@ -86,7 +103,8 @@ function List({ def }: { def: ResourceDef }) {
           <ManageColumns choices={choices} prefs={prefs} onClose={() => setManaging(false)}
             onSave={(next, restored) => { setPrefs(next); savePrefs(def.key, next); if (restored) { changeOrder([]); changeWidths({}) } }} />
         )}
-        {loading ? <Loading /> : data && <Table columns={columns} rows={items} rowKey={(o) => o.metadata.uid ?? `${o.metadata.namespace}/${o.metadata.name}`}
+        {loading ? <Loading /> : data && <Table columns={columns} rows={items} rowKey={rowKey}
+          selection={def.key === 'pods' ? { selected, onChange: setSelected } : undefined}
           onMove={(from, to) => changeOrder(moveColumn(fullOrder, from, to))}
           widths={widths} onResize={(next) => changeWidths({ ...widths, ...next })} />}
       </div>
