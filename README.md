@@ -51,9 +51,11 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Sign-in with an API token or an LDAP account; LDAP is configured in the UI.
 - Login page with a dark, slowly shimmering background as in OpenShift, and an optional label in its top left corner
   (`WEBCONSOLE_LOGIN_LABEL`, e.g. `kubernetes-prod`) to tell clusters apart.
-- Light and dark theme (neutral grays), following the system preference until chosen.
+- Light and dark theme (neutral grays; in the dark one the cards are lighter than the page), following the system preference until chosen.
 - Selectable color of buttons, menu highlights, the Overview and the login page, remembered in the browser.
-- Sidebar in dark gray with outline icons; the selected item is underlined.
+- Text-only sidebar in dark gray, flush with the content; the selected item is underlined. The Workloads group is
+  ordered as in the OpenShift console (Pods, Deployments, StatefulSets, Secrets, ConfigMaps, then CronJobs, Jobs,
+  DaemonSets, ReplicaSets, ReplicationControllers, HorizontalPodAutoscalers).
 
 **Overview and metrics**
 - Overview: version, nodes, pods, CPU/memory requests and usage, a "Needs attention" card with warnings, the busiest
@@ -71,10 +73,13 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 - Projects (namespaces), workloads, networking, storage, configuration, nodes, RBAC, CRDs and their objects.
 - OpenShift Routes in the Networking section.
 - Lists are kept current by a watch (see below) and filtered by name.
+- Event types have their own icons: a triangle for Warning, an info mark for Normal.
 - Column management in every list (like the OpenShift console): show, hide, drag headers to reorder, drag their edges to resize;
   remembered in the browser.
 
 **Workloads**
+- Pod list: tick rows (or all of them) and use the **Actions** menu in the top right to restart or delete the selected
+  pods; restart deletes them so that their controllers recreate them, and pods without a controller are skipped.
 - View and edit YAML (colored like the OpenShift console), create from YAML (multiple documents), delete.
 - Scale, restart, cordon/uncordon, suspend and manually run CronJobs.
 - Pod count with ▲ ▼ arrows on the page of a Deployment, StatefulSet or ReplicaSet.
