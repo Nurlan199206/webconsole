@@ -179,12 +179,15 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px 24px; margin: 0; }
 .fields dt { font-weight: 600; margin-bottom: 3px; }
 .fields dd { margin: 0; overflow-wrap: anywhere; }
+.fields .field-wide { grid-column: 1 / -1; }
 .data-item { margin-bottom: 16px; }
 .data-key { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
 .data-item pre { margin: 0; background: var(--subtle); padding: 10px; max-height: 300px; overflow: auto; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .grid .card { margin: 0; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
 .stat-title { font-weight: 600; }
 .stat-value { font-size: 32px; margin: 4px 0 8px; }
 .stat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }

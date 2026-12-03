@@ -69,8 +69,10 @@ function Details({ def, ns, name }: { def: ResourceDef; ns?: string; name: strin
       {actions.element}
       {!obj ? (!error && <Loading />) : (
         <Suspense fallback={<Loading />}>
-          {tab === 'details' && def.key === 'nodes' && <Utilization path={`nodes/${encodeURIComponent(name)}`} rows={nodeRows} />}
-          {tab === 'details' && <Summary def={def} obj={obj} path={path} onChanged={reload} />}
+          {tab === 'details' && (
+            <Summary def={def} obj={obj} path={path} onChanged={reload}
+              afterDetails={def.key === 'nodes' && <Utilization path={`nodes/${encodeURIComponent(name)}`} rows={nodeRows} />} />
+          )}
           {tab === 'metrics' && def.key === 'pods' && <Utilization path={`pods/${encodeURIComponent(ns!)}/${encodeURIComponent(name)}`} rows={podRows(podLimits(obj))} />}
           {tab === 'metrics' && isWorkload(def.key) && <Utilization path={`workloads/${encodeURIComponent(ns!)}/${def.key}/${encodeURIComponent(name)}`} rows={workloadRows} />}
           {tab === 'yaml' && <YamlTab path={path} initial={obj} />}
@@ -103,18 +105,87 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <div className="card"><h2>{title}</h2>{children}</div>
 }
 
+/** Long values (labels, annotations) take a full row after the short ones, so the grid stays even. */
+const WIDE_FIELDS = new Set(['Labels', 'Annotations', 'Selector'])
+
 function Fields({ items }: { items: [string, ReactNode][] }) {
+  const short = items.filter(([k]) => !WIDE_FIELDS.has(k))
+  const wide = items.filter(([k]) => WIDE_FIELDS.has(k))
   return (
     <dl className="fields">
-      {items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? '—'}</dd></div>)}
+      {short.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v ?? '—'}</dd></div>)}
+      {wide.map(([k, v]) => <div key={k} className="field-wide"><dt>{k}</dt><dd>{v ?? '—'}</dd></div>)}
     </dl>
   )
 }
 
-function Summary({ def, obj, path, onChanged }: { def: ResourceDef; obj: K8sObject; path: string; onChanged: () => void }) {
+/** Node-only sections: what the kubelet reports, resources and taints. */
+function NodeSections({ node }: { node: K8sObject }) {
+  const info = node.status?.nodeInfo ?? {}
+  const addresses: any[] = node.status?.addresses ?? []
+  const taints: any[] = node.spec?.taints ?? []
+  const capacity = node.status?.capacity ?? {}
+  const allocatable = node.status?.allocatable ?? {}
+  const show = (key: string, v?: string) => {
+    if (v == null) return '—'
+    if (key === 'memory' || key.endsWith('storage') || key.startsWith('hugepages-')) return formatMemory(parseQuantity(v))
+    return v
+  }
+  // cpu, memory, pods, storage first, then the rest (hugepages, devices) alphabetically
+  const rank = (r: string) => (RESOURCE_ORDER.includes(r) ? RESOURCE_ORDER.indexOf(r) : RESOURCE_ORDER.length)
+  const resources = Object.keys({ ...capacity, ...allocatable }).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+
+  return (
+    <>
+      <Section title="System info">
+        <Fields items={[
+          ...addresses.map((a) => [a.type, a.address] as [string, ReactNode]),
+          ['OS image', info.osImage],
+          ['Kernel', info.kernelVersion],
+          ['Architecture', info.architecture],
+          ['Container runtime', info.containerRuntimeVersion],
+          ['Kubelet', info.kubeletVersion],
+          ['Schedulable', node.spec?.unschedulable ? 'No (cordoned)' : 'Yes'],
+        ]} />
+      </Section>
+
+      <div className="grid grid-2">
+        <Section title="Capacity">
+          <Table
+            rows={resources}
+            rowKey={(r) => r}
+            columns={[
+              { title: 'Resource', render: (r) => r },
+              { title: 'Capacity', render: (r) => show(r, capacity[r]) },
+              { title: 'Allocatable', render: (r) => show(r, allocatable[r]) },
+            ]}
+          />
+        </Section>
+        <Section title="Taints">
+          <Table
+            rows={taints}
+            rowKey={(t: any) => `${t.key}:${t.effect}`}
+            empty="No taints"
+            columns={[
+              { title: 'Key', render: (t: any) => <span className="wrap">{t.key}</span> },
+              { title: 'Value', render: (t: any) => t.value ?? '—' },
+              { title: 'Effect', render: (t: any) => t.effect },
+            ]}
+          />
+        </Section>
+      </div>
+    </>
+  )
+}
+
+const RESOURCE_ORDER = ['cpu', 'memory', 'pods', 'ephemeral-storage']
+
+function Summary({ def, obj, path, onChanged, afterDetails }: { def: ResourceDef; obj: K8sObject; path: string; onChanged: () => void; afterDetails?: ReactNode }) {
   const m = obj.metadata
   // Same values as the list columns, except name, project and age.
-  const columns = columnsFor(def, false).filter((c) => !['Name', 'Age'].includes(c.title))
+  // A node shows IP, version and allocatable in its own sections below.
+  const hidden = ['Name', 'Age', ...(def.key === 'nodes' ? ['IP', 'Version', 'CPU allocatable', 'Memory allocatable'] : [])]
+  const columns = columnsFor(def, false).filter((c) => !hidden.includes(c.title))
   const usage = useUsage(def.key, m.namespace)
   const used = usage?.items.get(usageKey(m.namespace, m.name))
   // For a node the share of allocatable is shown as well.
@@ -141,12 +212,17 @@ function Summary({ def, obj, path, onChanged }: { def: ResourceDef; obj: K8sObje
           ['Created', m.creationTimestamp && `${new Date(m.creationTimestamp).toLocaleString('en-US')} (${age(m.creationTimestamp)})`],
           ['Labels', <Labels labels={m.labels} />],
           ['Annotations', <Labels labels={m.annotations} />],
-          ['Owner', m.ownerReferences?.map((o) => <ResourceLink key={o.name} kind={o.kind} name={o.name} namespace={m.namespace} />)],
+          ...(m.ownerReferences?.length
+            ? [['Owner', m.ownerReferences.map((o) => <ResourceLink key={o.name} kind={o.kind} name={o.name} namespace={m.namespace} />)] as [string, ReactNode]]
+            : []),
           ...columns.map((c) => [c.title, c.render(obj)] as [string, ReactNode]),
           ...(usage ? [['CPU usage', amount('cpu', formatCpu)], ['Memory usage', amount('memory', formatMemory)]] as [string, ReactNode][] : []),
           ...(def.key === 'services' ? [['Selector', <Labels labels={obj.spec?.selector} />] as [string, ReactNode]] : []),
         ]} />
       </Section>
+
+      {afterDetails}
+      {def.key === 'nodes' && <NodeSections node={obj} />}
 
       {containers.length > 0 && (
         <Section title="Containers">
@@ -319,15 +395,29 @@ function PodsTab({ def, obj }: { def: ResourceDef; obj: K8sObject }) {
   const { data, error, loading, reload } = useK8s<{ items: K8sObject[] }>(query && `${listPath(pods, obj.metadata.namespace)}?${query}`)
   const actions = useActions(pods, reload)
   const usage = useUsage('pods', obj.metadata.namespace)
+  const [filter, setFilter] = useState('')
+  const needle = filter.trim().toLowerCase()
+  // Pods of a node come from every project, so the project is searched too.
+  const items = (data?.items ?? []).filter((o) =>
+    !needle || `${o.metadata.name} ${o.metadata.namespace ?? ''}`.toLowerCase().includes(needle))
   return (
     <div className="card">
       {!query && <div className="empty">This object has no pod selector</div>}
+      {query && (
+        <div className="toolbar">
+          <input type="search" className="filter-name" aria-label="Filter pods"
+            placeholder={def.key === 'nodes' ? 'Filter by name or project…' : 'Filter by name…'}
+            value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <span className="muted">{data && (needle ? `Shown: ${items.length} of ${data.items.length}` : `Total: ${data.items.length}`)}</span>
+        </div>
+      )}
       <ErrorAlert error={error} />
       {actions.element}
       {loading && <Loading />}
       {data && (
         <Table
-          rows={data.items}
+          rows={items}
+          empty={needle ? 'No pods match the filter' : 'No pods'}
           rowKey={(o) => o.metadata.uid!}
           columns={[...columnsFor(pods, def.key === 'nodes', usage), { title: '', render: (o) => <Menu items={actions.items(o)} /> }]}
         />
