@@ -119,10 +119,27 @@ function Fields({ items }: { items: [string, ReactNode][] }) {
   )
 }
 
-/** Node-only sections: what the kubelet reports, resources and taints. */
-function NodeSections({ node }: { node: K8sObject }) {
+/** What the kubelet reports about a node: addresses, OS, runtime. Shown first on a node page. */
+function NodeSystemInfo({ node }: { node: K8sObject }) {
   const info = node.status?.nodeInfo ?? {}
   const addresses: any[] = node.status?.addresses ?? []
+  return (
+    <Section title="System info">
+      <Fields items={[
+        ...addresses.map((a) => [a.type, a.address] as [string, ReactNode]),
+        ['OS image', info.osImage],
+        ['Kernel', info.kernelVersion],
+        ['Architecture', info.architecture],
+        ['Container runtime', info.containerRuntimeVersion],
+        ['Kubelet', info.kubeletVersion],
+        ['Schedulable', node.spec?.unschedulable ? 'No (cordoned)' : 'Yes'],
+      ]} />
+    </Section>
+  )
+}
+
+/** Node resources and taints, side by side. */
+function NodeResources({ node }: { node: K8sObject }) {
   const taints: any[] = node.spec?.taints ?? []
   const capacity = node.status?.capacity ?? {}
   const allocatable = node.status?.allocatable ?? {}
@@ -136,45 +153,31 @@ function NodeSections({ node }: { node: K8sObject }) {
   const resources = Object.keys({ ...capacity, ...allocatable }).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
 
   return (
-    <>
-      <Section title="System info">
-        <Fields items={[
-          ...addresses.map((a) => [a.type, a.address] as [string, ReactNode]),
-          ['OS image', info.osImage],
-          ['Kernel', info.kernelVersion],
-          ['Architecture', info.architecture],
-          ['Container runtime', info.containerRuntimeVersion],
-          ['Kubelet', info.kubeletVersion],
-          ['Schedulable', node.spec?.unschedulable ? 'No (cordoned)' : 'Yes'],
-        ]} />
+    <div className="grid grid-2">
+      <Section title="Capacity">
+        <Table
+          rows={resources}
+          rowKey={(r) => r}
+          columns={[
+            { title: 'Resource', render: (r) => r },
+            { title: 'Capacity', render: (r) => show(r, capacity[r]) },
+            { title: 'Allocatable', render: (r) => show(r, allocatable[r]) },
+          ]}
+        />
       </Section>
-
-      <div className="grid grid-2">
-        <Section title="Capacity">
-          <Table
-            rows={resources}
-            rowKey={(r) => r}
-            columns={[
-              { title: 'Resource', render: (r) => r },
-              { title: 'Capacity', render: (r) => show(r, capacity[r]) },
-              { title: 'Allocatable', render: (r) => show(r, allocatable[r]) },
-            ]}
-          />
-        </Section>
-        <Section title="Taints">
-          <Table
-            rows={taints}
-            rowKey={(t: any) => `${t.key}:${t.effect}`}
-            empty="No taints"
-            columns={[
-              { title: 'Key', render: (t: any) => <span className="wrap">{t.key}</span> },
-              { title: 'Value', render: (t: any) => t.value ?? '—' },
-              { title: 'Effect', render: (t: any) => t.effect },
-            ]}
-          />
-        </Section>
-      </div>
-    </>
+      <Section title="Taints">
+        <Table
+          rows={taints}
+          rowKey={(t: any) => `${t.key}:${t.effect}`}
+          empty="No taints"
+          columns={[
+            { title: 'Key', render: (t: any) => <span className="wrap">{t.key}</span> },
+            { title: 'Value', render: (t: any) => t.value ?? '—' },
+            { title: 'Effect', render: (t: any) => t.effect },
+          ]}
+        />
+      </Section>
+    </div>
   )
 }
 
@@ -183,7 +186,7 @@ const RESOURCE_ORDER = ['cpu', 'memory', 'pods', 'ephemeral-storage']
 function Summary({ def, obj, path, onChanged, afterDetails }: { def: ResourceDef; obj: K8sObject; path: string; onChanged: () => void; afterDetails?: ReactNode }) {
   const m = obj.metadata
   // Same values as the list columns, except name, project and age.
-  // A node shows IP, version and allocatable in its own sections below.
+  // A node shows IP, version and allocatable in its own sections.
   const hidden = ['Name', 'Age', ...(def.key === 'nodes' ? ['IP', 'Version', 'CPU allocatable', 'Memory allocatable'] : [])]
   const columns = columnsFor(def, false).filter((c) => !hidden.includes(c.title))
   const usage = useUsage(def.key, m.namespace)
@@ -203,6 +206,7 @@ function Summary({ def, obj, path, onChanged, afterDetails }: { def: ResourceDef
 
   return (
     <>
+      {def.key === 'nodes' && <NodeSystemInfo node={obj} />}
       <Section title={`${def.kind} details`}>
         {['deployments', 'statefulsets', 'replicasets'].includes(def.key) && <PodScaler obj={obj} path={path} onChanged={onChanged} />}
         {crd && <p><Link className="btn btn-primary" to={`/r/${obj.spec.group}:${version}:${obj.spec.names.plural}`}>View instances of {obj.spec.names.kind}</Link></p>}
@@ -222,7 +226,7 @@ function Summary({ def, obj, path, onChanged, afterDetails }: { def: ResourceDef
       </Section>
 
       {afterDetails}
-      {def.key === 'nodes' && <NodeSections node={obj} />}
+      {def.key === 'nodes' && <NodeResources node={obj} />}
 
       {containers.length > 0 && (
         <Section title="Containers">
