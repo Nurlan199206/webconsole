@@ -101,8 +101,6 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .sidebar summary:hover .nav-icon, .sidebar details[open] > summary .nav-icon { color: var(--accent-light); }
 .sidebar summary:focus-visible, .sidebar a:focus-visible { outline: 2px solid var(--accent-light); outline-offset: -2px; }
 .nav-title { flex: 1; }
-.nav-count { min-width: 22px; padding: 1px 6px; border-radius: 10px; background: rgba(255,255,255,.08); color: #9a9a9a; font-size: 12px; text-align: center; }
-.sidebar details[open] .nav-count { display: none; }
 .nav-items { margin: 2px 0 6px 32px; }
 .content { grid-column: 2; overflow: auto; padding: 0 24px 32px; min-width: 0; }
 .project-bar { margin: 0 -24px; padding: 8px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }

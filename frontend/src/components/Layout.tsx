@@ -91,8 +91,6 @@ export default function Layout() {
                 <summary>
                   <NavIcon name={s.title} />
                   <span className="nav-title">{s.title}</span>
-                  {/* shown while collapsed: how many items are hidden */}
-                  <span className="nav-count" aria-hidden>{s.items.length + (s.title === 'Administration' && me.isAdmin ? 1 : 0)}</span>
                 </summary>
                 <div className="nav-items">
                 {s.items.map((i) => <NavLink key={i.key} to={`/r/${i.key}`}>{i.title}</NavLink>)}
