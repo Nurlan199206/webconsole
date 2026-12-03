@@ -47,29 +47,50 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 
 ## Features
 
+**Sign-in and look**
 - Sign-in with an API token or an LDAP account; LDAP is configured in the UI.
-- Live CPU and memory of pods, containers and nodes (needs metrics-server), with small graphs of the last hour in the
-  pod and node lists (needs Prometheus).
+- Login page with a dark, slowly shimmering background as in OpenShift, and an optional label in its top left corner
+  (`WEBCONSOLE_LOGIN_LABEL`, e.g. `kubernetes-prod`) to tell clusters apart.
+- Light and dark theme (neutral grays), following the system preference until chosen.
 - Selectable color of buttons, menu highlights, the Overview and the login page, remembered in the browser.
-- Light and dark theme, following the system preference until chosen.
-- Pod count with ▲ ▼ arrows on the page of a Deployment, StatefulSet or ReplicaSet, and a Metrics tab of a Deployment,
-  StatefulSet or DaemonSet (the sum over its pods).
-- Search in the log with highlighting, "next/previous match" and Ctrl+F.
-- Port forwarding from a pod to a local port (off by default, see below).
-- Deployment actions as in the OpenShift console (autoscaler, disruption budget, storage, update strategy,
-  resource limits, health checks, labels, annotations) and ReplicaSets and Environment tabs.
-- Environment variables of StatefulSets and DaemonSets are edited the same way.
-- Pod environment variables (read only).
-- Column management in every list (like the OpenShift console): show, hide, drag headers to reorder, drag their edges to resize;
-  remembered in the browser.
-- OpenShift Routes in the Networking section.
+- Sidebar in dark gray with outline icons; the selected item is underlined.
+
+**Overview and metrics**
+- Overview: version, nodes, pods, CPU/memory requests and usage, a "Needs attention" card with warnings, the busiest
+  nodes, and status cards with a bar between the label and the count.
+- Cluster utilization graphs on the Overview, from Prometheus.
+- Live CPU and memory of pods, containers and nodes (needs metrics-server), with small graphs of the last hour in the
+  pod and node lists (needs Prometheus), lined up in one column.
 - Utilization graphs like in the OpenShift console, from Prometheus: nodes (CPU, memory, filesystem, network,
   pod count) and a Metrics tab of pods (CPU, memory, filesystem, network).
-- Overview: version, nodes, pods, CPU/memory requests and usage, warnings.
+- A Metrics tab of a Deployment, StatefulSet or DaemonSet (the sum over its pods).
+- Node page: system info above the details card and a search in its Pods tab.
+
+**Projects and lists**
+- Project picker as in OpenShift: search, favorite projects marked with a star and shown first.
 - Projects (namespaces), workloads, networking, storage, configuration, nodes, RBAC, CRDs and their objects.
-- View and edit YAML, create from YAML (multiple documents), delete.
+- OpenShift Routes in the Networking section.
+- Lists are kept current by a watch (see below) and filtered by name.
+- Column management in every list (like the OpenShift console): show, hide, drag headers to reorder, drag their edges to resize;
+  remembered in the browser.
+
+**Workloads**
+- View and edit YAML (colored like the OpenShift console), create from YAML (multiple documents), delete.
 - Scale, restart, cordon/uncordon, suspend and manually run CronJobs.
-- Pod logs with line numbers and a "Resume stream" button (follow, previous; white on black, six color pairs to choose from) and a terminal in the container.
+- Pod count with ▲ ▼ arrows on the page of a Deployment, StatefulSet or ReplicaSet.
+- Deployment actions as in the OpenShift console (autoscaler, disruption budget, storage, update strategy,
+  resource limits, health checks, labels, annotations) and ReplicaSets and Environment tabs.
+- Environment variables of StatefulSets and DaemonSets are edited the same way; variables taken from a field or a
+  secret are framed. Pod environment variables (read only).
+
+**Logs and terminal**
+- Pod logs with line numbers and a "Resume stream" button (follow, previous; white on black, six color pairs to choose from).
+- Search in the log with highlighting, "next/previous match" and Ctrl+F.
+- A followed log streams smoothly, never drops lines and reconnects by itself when the kubelet closes it or the log
+  rotates, continuing after the last line shown; a keep-alive holds quiet streams open behind proxies.
+- Scrolling up freezes the view and counts the new lines below.
+- A terminal in the container; pasted text arrives without bracketed-paste markers.
+- Port forwarding from a pod to a local port (off by default, see below).
 
 Lists are kept current by a watch (changes arrive at once); where the user may not watch, or the watch fails, they are
 re-read every 5 s. A page with a list holds one open connection for the watch (see HTTPS below).
