@@ -25,7 +25,7 @@ const symbols: Record<StatusIconName, ReactNode> = {
   unknown: <path d="M9.6 9.7a2.5 2.5 0 1 1 4 2c-.9.6-1.6 1.1-1.6 2.2M12 17.2v.1" />,
 }
 
-function StatusIcon({ name }: { name: StatusIconName }) {
+export function StatusIcon({ name }: { name: StatusIconName }) {
   return (
     <svg className={`status-icon si-${name}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

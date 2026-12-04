@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ErrorAlert, Status, statusTone } from '../components/common'
+import { ErrorAlert, Status, StatusIcon, statusTone } from '../components/common'
 import Utilization, { clusterRows } from '../components/Utilization'
 import { Table } from '../components/Table'
 import { columnsFor } from '../columns'
@@ -157,7 +157,7 @@ export default function Overview() {
       <div className="card">
         <h2>Needs attention</h2>
         {!attention ? <div className="muted">…</div> : attention.length === 0 ? (
-          <div className="muted"><Status value="Ready" /> Nothing needs attention</div>
+          <div className="muted attention-ok"><StatusIcon name="check" /> Nothing needs attention</div>
         ) : (
           <ul className="attention">
             {attention.slice(0, 20).map((a) => (

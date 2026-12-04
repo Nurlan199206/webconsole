@@ -198,8 +198,8 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .stat .stat-row { display: grid; grid-template-columns: minmax(0, max-content) minmax(12px, 1fr) auto; gap: 12px; padding: 5px 0; }
 .stat .stat-row .status { min-width: 0; }
 .status-text { overflow: hidden; text-overflow: ellipsis; }
-.stat-bar { flex: 1; min-width: 12px; height: 6px; border-radius: 3px; background: var(--meter-track, var(--track)); overflow: hidden; }
-.stat-bar > span { display: block; height: 100%; min-width: 4px; border-radius: 3px; background: var(--muted); }
+.stat-bar { flex: 1; min-width: 12px; height: 6px; border-radius: 0; background: var(--meter-track, var(--track)); overflow: hidden; }
+.stat-bar > span { display: block; height: 100%; min-width: 4px; border-radius: 0; background: var(--muted); }
 .stat-bar.good > span { background: var(--good); }
 .stat-bar.bad > span { background: var(--danger); }
 .stat-bar.busy > span { background: var(--busy-bar, #f0ab00); }
@@ -211,8 +211,8 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .overview h1, .overview h2, .overview .stat-value { color: var(--accent-text, var(--text)); }
 .overview a.stat-title { color: var(--accent-text, var(--link, var(--primary))); }
 .meter { margin-bottom: 14px; }
-.meter-track { height: 10px; background: var(--meter-track, var(--track)); border-radius: 4px; overflow: hidden; }
-.meter-fill { height: 100%; background: var(--button, #2a78d6); border-radius: 0 4px 4px 0; }
+.meter-track { height: 10px; background: var(--meter-track, var(--track)); border-radius: 0; overflow: hidden; }
+.meter-fill { height: 100%; background: var(--button, #2a78d6); border-radius: 0; }
 
 .alert { padding: 10px 14px; margin: 10px 0; border-left: 4px solid #2b9af3; background: var(--info-bg); overflow-wrap: anywhere; }
 .alert-error { border-left-color: var(--danger); background: var(--error-bg); }
@@ -386,6 +386,7 @@ input:not([type=checkbox]) { min-width: 0; }
 .spark-line { fill: none; stroke: var(--series); stroke-width: 1.5; stroke-linejoin: round; }
 .spark-area { fill: var(--series); opacity: .2; }
 
+.attention-ok { display: flex; align-items: center; gap: 8px; }
 .attention { list-style: none; margin: 0; padding: 0; }
 .attention li { display: flex; align-items: center; gap: 12px; padding: 5px 0; flex-wrap: wrap; }
 .busy-node { display: grid; grid-template-columns: minmax(120px, 1fr) auto minmax(80px, 2fr) 4ch auto minmax(80px, 2fr) 4ch; align-items: center; gap: 10px; padding: 5px 0; }
