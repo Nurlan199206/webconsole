@@ -186,6 +186,11 @@ function usageColumns(def: ResourceDef, usage: Usage, sparks?: Sparks): Col[] {
     const graphOf = (o: K8sObject) => sparks?.[key]?.[def.key === 'nodes' ? shortHost(o.metadata.name) : `${o.metadata.namespace}/${o.metadata.name}`]
     // Without metrics-server the last sample of the graph is the best number there is.
     const get = (o: K8sObject) => usage.items.get(usageKey(o.metadata.namespace, o.metadata.name))?.[key] ?? graphOf(o)?.at(-1)?.[1]
+    // The numbers are right-aligned in a box as wide as the longest of them, so every graph of the column
+    // starts at the same place, 5 px after its number. The share of a node adds at most " (100%)".
+    const values = [...[...usage.items.values()].map((u) => u[key]), ...Object.values(sparks?.[key] ?? {}).map((p) => p.at(-1)?.[1])]
+    const longest = Math.max(0, ...values.map((v) => (v === undefined ? 0 : format(v).length)))
+    const width = `${longest + (def.key === 'nodes' ? 7 : 0)}ch`
     return {
       title,
       sort: (o) => get(o) ?? -1,
@@ -194,8 +199,8 @@ function usageColumns(def: ResourceDef, usage: Usage, sparks?: Sparks): Col[] {
         if (value === undefined) return <span title={usage.error ? `Metrics unavailable: ${usage.error.message}` : 'No data yet'}>—</span>
         const total = def.key === 'nodes' ? parseQuantity(o.status?.allocatable?.[key]) : 0
         return (
-          <span className={`nowrap usage-cell${total > 0 ? ' usage-cell-share' : ''}`}>
-            <span className="usage-value">{format(value)}{total > 0 && ` (${Math.round((value / total) * 100)}%)`}</span>
+          <span className="nowrap usage-cell">
+            <span className="usage-value" style={sparks ? { minWidth: width } : undefined}>{format(value)}{total > 0 && ` (${Math.round((value / total) * 100)}%)`}</span>
             {sparks && <Spark points={graphOf(o)} format={format} label={title} />}
           </span>
         )
