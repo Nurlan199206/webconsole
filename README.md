@@ -243,6 +243,7 @@ deletes the project. The first run needs `npx playwright install chromium`.
 | `-cluster-name` | `WEBCONSOLE_CLUSTER_NAME` | `kubernetes` |
 | `-login-label` | `WEBCONSOLE_LOGIN_LABEL` | none (text in the top left corner of the login page, e.g. `kubernetes-prod`) |
 | `-data-dir` | `WEBCONSOLE_DATA_DIR` | `data` (`/data` in the image) |
+| — | `TZ` | UTC in the image; e.g. `Asia/Almaty` sets the time zone of the console's own log (zone data is built in) |
 | `-impersonator-token-file` | `WEBCONSOLE_IMPERSONATOR_TOKEN_FILE` | none (LDAP sign-in unavailable) |
 | `-port-forward` | `WEBCONSOLE_PORT_FORWARD` | `false` |
 | `-prometheus-url` | `WEBCONSOLE_PROMETHEUS_URL` | none (no graphs) |

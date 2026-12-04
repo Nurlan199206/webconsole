@@ -11,7 +11,7 @@ COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
 COPY --from=frontend /src/backend/web/dist ./web/dist
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/webconsole . && mkdir /out/data
+RUN CGO_ENABLED=0 go build -tags timetzdata -trimpath -ldflags="-s -w" -o /out/webconsole . && mkdir /out/data
 
 # The API server needs -ca-file (mounted from the cluster when deployed in it).
 FROM scratch

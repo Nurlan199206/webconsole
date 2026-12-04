@@ -57,6 +57,9 @@ spec:
               value: /var/run/secrets/kubernetes.io/serviceaccount/token
             - name: WEBCONSOLE_CLUSTER_NAME
               value: my-cluster
+            # Time zone of the console's own log (UTC by default):
+            # - name: TZ
+            #   value: Asia/Almaty
             # Text in the top left corner of the login page:
             # - name: WEBCONSOLE_LOGIN_LABEL
             #   value: kubernetes-prod

@@ -4,7 +4,7 @@ IMAGE ?= webconsole:latest
 
 build:            ## binary with embedded frontend (needs Go and Node)
 	cd frontend && npm ci && npm run build
-	cd backend && CGO_ENABLED=0 go build -trimpath -o ../bin/webconsole .
+	cd backend && CGO_ENABLED=0 go build -tags timetzdata -trimpath -o ../bin/webconsole .
 
 test:
 	cd backend && go vet ./... && go test ./...
