@@ -23,8 +23,7 @@ type Config struct {
 	TLSKey             string
 	SecureCookie       bool
 	ClusterName        string
-	// LoginLabel is shown in the top left corner of the login page, e.g. "kubernetes-prod".
-	LoginLabel         string
+	LoginLabel         string // shown in the top left corner of the login page, e.g. "kubernetes-prod"
 	DataDir            string
 	// ImpersonatorTokenFile enables LDAP logins.
 	ImpersonatorTokenFile string
