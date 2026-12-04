@@ -96,7 +96,7 @@ export function Table<T>({ columns, rows, rowKey, empty = 'Nothing found', onMov
               </th>
             )}
             {columns.map((c) => (
-              <th key={c.title} aria-sort={sort?.col === c.title ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
+              <th key={c.title} className={c.title ? undefined : 'menu-cell'} aria-sort={sort?.col === c.title ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}
                 {...(onMove && c.title ? {
                   draggable: !resize,
                   className: dropClass(c.title),

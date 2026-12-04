@@ -151,6 +151,10 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .table-fixed .res-link { display: inline; }
 .table-fixed .res-link .badge { margin-right: 6px; }
 .table-fixed td.menu-cell { overflow: visible; text-align: right; }
+/* The ⋮ menu stays at the right edge, as in OpenShift, even when the columns are wider than the card. */
+.table .menu-cell { position: sticky; right: 0; z-index: 1; padding-left: 0; padding-right: 4px; text-align: right; white-space: nowrap; background-color: var(--surface); }
+.table:not(.table-fixed) .menu-cell { width: 1%; }
+.table tbody tr:hover > .menu-cell, .table tr.selected > .menu-cell { background-image: linear-gradient(var(--hover), var(--hover)); }
 .table-fixed td:last-child { width: auto; }
 .table th.drop-before { box-shadow: inset 3px 0 0 var(--button, #2b9af3); }
 .table th.drop-after { box-shadow: inset -3px 0 0 var(--button, #2b9af3); }
