@@ -30,6 +30,7 @@ type server struct {
 	prometheus *prometheus // nil when not configured
 	attempts   *limiter
 	forwards   *forwardStore
+	certs      certProbe
 	// ldapLookup is replaced in tests.
 	ldapLookup func(c LDAPConfig, username, password string, checkPassword bool) (UserInfo, error)
 }
@@ -110,6 +111,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /api/metrics/nodes/{name}", s.handleNodeMetrics)
 	mux.HandleFunc("GET /api/metrics/pods/{namespace}/{name}", s.handlePodMetrics)
 	mux.HandleFunc("GET /api/metrics/workloads/{namespace}/{resource}/{name}", s.handleWorkloadMetrics)
+	mux.HandleFunc("GET /api/cluster/info", s.handleClusterInfo)
 	mux.HandleFunc("GET /api/portforward", s.handleListForwards)
 	mux.HandleFunc("POST /api/portforward", s.handleStartForward)
 	mux.HandleFunc("DELETE /api/portforward/{id}", s.handleStopForward)

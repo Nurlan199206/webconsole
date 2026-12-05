@@ -58,7 +58,7 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
   DaemonSets, ReplicaSets, ReplicationControllers, HorizontalPodAutoscalers).
 
 **Overview and metrics**
-- Overview: version, nodes, pods, CPU/memory requests and usage, a "Needs attention" card with warnings, the busiest
+- Overview: version, nodes, pods, CPU/memory requests and usage, a "Needs attention" card with warnings, the top
   nodes, and status cards with a bar between the label and the count.
 - Cluster utilization graphs on the Overview, from Prometheus.
 - Live CPU and memory of pods, containers and nodes (needs metrics-server), with small graphs of the last hour in the

@@ -94,6 +94,14 @@ export const getPodSparks = (namespace: string, signal?: AbortSignal) =>
 export const getNodeSparks = (signal?: AbortSignal) => api<Sparks>('metrics/node-sparks', { signal })
 
 /** path: "nodes/<name>" or "pods/<namespace>/<name>" */
+export interface ClusterInfo {
+  apiServer: string
+  /** when the certificate of the API server ends; absent if it could not be read */
+  apiCertExpires?: string
+}
+
+export const getClusterInfo = (signal?: AbortSignal) => api<ClusterInfo>('cluster/info', { signal })
+
 export const getMetrics = (path: string, range: string, signal?: AbortSignal) =>
   api<Metrics>(`metrics/${path}?range=${range}`, { signal })
 
