@@ -12,7 +12,7 @@ export const statusTone = (value: string) =>
 
 type StatusIconName = 'check' | 'error' | 'warning' | 'pending' | 'progress' | 'ban' | 'pause' | 'info' | 'unknown'
 
-// Outlined icons: a thin ring (a triangle for warnings) with a symbol of the same color.
+// Filled icons, as in the OpenShift console: a disc (a triangle for warnings) in the status color with a white symbol.
 const symbols: Record<StatusIconName, ReactNode> = {
   check: <path d="M7 12.4l3.3 3.3L17 8.8" />,
   error: <path d="M8.5 8.5l7 7M15.5 8.5l-7 7" />,
@@ -27,10 +27,11 @@ const symbols: Record<StatusIconName, ReactNode> = {
 
 export function StatusIcon({ name }: { name: StatusIconName }) {
   return (
-    <svg className={`status-icon si-${name}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {name === 'warning' ? <path d="M12 3L22 20.5H2z" /> : <circle cx="12" cy="12" r="10" />}
-      <g strokeWidth="2">{symbols[name]}</g>
+    <svg className={`status-icon si-${name}`} width="20" height="20" viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {name === 'warning'
+        ? <path d="M12 2.8L22.2 20.8H1.8z" fill="currentColor" stroke="currentColor" strokeWidth="2.4" />
+        : <circle cx="12" cy="12" r="11" fill="currentColor" />}
+      <g stroke="#fff" strokeWidth="2.2">{symbols[name]}</g>
     </svg>
   )
 }

@@ -39,8 +39,8 @@ function List({ def }: { def: ResourceDef }) {
   const [widths, setWidths] = useState(() => loadWidths(def.key))
   const [managing, setManaging] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  // The checkboxes and the Actions menu of the pod list can be switched off; remembered in the browser.
-  const [selecting, setSelecting] = useState(() => { try { return localStorage.getItem(SELECT_KEY) !== 'off' } catch { return true } })
+  // The checkboxes of the pod list are hidden until switched on in the Actions menu; remembered in the browser.
+  const [selecting, setSelecting] = useState(() => { try { return localStorage.getItem(SELECT_KEY) === 'on' } catch { return false } })
   const toggleSelecting = () => {
     setSelecting(!selecting)
     setSelected(new Set())
