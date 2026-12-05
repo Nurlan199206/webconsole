@@ -8,3 +8,5 @@ bin/
 backend/data
 frontend/test-results/
 frontend/playwright-report/
+# the full-size screen recording is too large for git (the site holds a compressed copy)
+images/demo.mp4

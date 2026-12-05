@@ -2,6 +2,12 @@
 
 A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Console: Go backend, React frontend, sign-in with a token or LDAP.
 
+## Demo
+
+[![Demo of the console: pods, metrics, YAML, terminal, nodes](images/demo.gif)](https://nurlan199206.github.io/webconsole/#demo)
+
+The full walkthrough (97 seconds, 2 MB) is on the [project site](https://nurlan199206.github.io/webconsole/#demo).
+
 ## Screenshots
 
 ### Overview
