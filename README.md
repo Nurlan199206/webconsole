@@ -8,40 +8,48 @@ A web UI for managing a Kubernetes cluster, in the spirit of the OpenShift Conso
 
 ![Overview](images/1.png)
 
+### Events
+
+![Events](images/2.png)
+
 ### Pod logs
 
-![Pod logs](images/5.png)
-
-### Pod details
-
-![Pod details](images/9.png)
+![Pod logs](images/4.png)
 
 <details>
 <summary>More screenshots</summary>
 
 **Pods**
 
-![Pods](images/2.png)
-
-**YAML editor**
-
-![YAML editor](images/3.png)
-
-**Environment variables**
-
-![Environment variables](images/4.png)
-
-**Log color pairs**
-
-![Log color pairs](images/6.png)
-
-**Button and menu color**
-
-![Button and menu color](images/7.png)
+![Pods](images/3.png)
 
 **Terminal**
 
-![Terminal](images/8.png)
+![Terminal](images/5.png)
+
+**YAML editor**
+
+![YAML editor](images/6.png)
+
+**Deployment details**
+
+![Deployment details](images/7.png)
+
+**Nodes**
+
+![Nodes](images/8.png)
+
+**Node utilization**
+
+![Node utilization](images/9.png)
+
+**Pod metrics**
+
+![Pod metrics](images/10.png)
+
+**Login**
+
+![Login](images/11.png)
 
 </details>
 
