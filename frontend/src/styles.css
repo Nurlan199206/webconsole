@@ -525,3 +525,9 @@ input:not([type=checkbox]) { min-width: 0; }
 .ov-activity > * { flex: none; }
 .ov-activity .ov-recent { flex: 1; min-height: 0; max-height: none; }
 @media (max-width: 1280px) { .overview .ov-activity { height: 640px; } }
+/* A scroll bar that stays visible: overlay scroll bars of some systems hide until the list is scrolled */
+.ov-events { overflow-y: scroll; }
+.ov-events::-webkit-scrollbar { width: 10px; }
+.ov-events::-webkit-scrollbar-track { background: var(--subtle); }
+.ov-events::-webkit-scrollbar-thumb { background: var(--muted); border: 2px solid var(--subtle); }
+@supports (-moz-appearance: none) { .ov-events { scrollbar-width: thin; scrollbar-color: var(--muted) var(--subtle); } }
