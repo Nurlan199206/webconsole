@@ -123,6 +123,10 @@ nav.top .wrap { display: flex; align-items: center; gap: 28px; height: 54px; }
 @media (max-width: 900px) { .show .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .view .slide { transition: none; } .caption.in { animation: none; } }
 
+/* the demo video */
+.demo { margin-top: 48px; border-radius: var(--radius); overflow: hidden; background: #000; box-shadow: var(--shadow), 0 0 0 1px var(--border); }
+.demo video { display: block; width: 100%; height: auto; aspect-ratio: 1920 / 950; background: #000; }
+
 /* big numbers */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 40px; text-align: center; }
 .fact b { display: block; font-size: clamp(34px, 5vw, 56px); font-weight: 800; letter-spacing: -.03em; }
