@@ -167,9 +167,9 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .res-link { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; }
 .badge { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 10px; color: #fff; font-size: 10px; font-weight: 700; text-align: center; flex: none; }
 .status { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; white-space: nowrap; }
-.status-icon { flex: none; color: var(--muted); }
-.status-icon.si-check { color: var(--good); }
-.status-icon.si-error { color: var(--danger); }
+.status-icon { flex: none; color: #6a6e73; }
+.status-icon.si-check { color: #3e8635; }
+.status-icon.si-error { color: #c9190b; }
 .status-icon.si-warning { color: #f0ab00; }
 .status-icon.si-info { color: #2b9af3; }
 .status-icon.si-pending { color: #ec7a08; }
