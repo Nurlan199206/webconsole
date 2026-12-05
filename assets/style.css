@@ -110,7 +110,7 @@ nav.top .wrap { display: flex; align-items: center; gap: 28px; height: 54px; }
 .pick:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 4px; border-radius: 6px; }
 .pick .bar { display: block; height: 3px; background: color-mix(in srgb, var(--text) 14%, transparent); border-radius: 3px; overflow: hidden; margin-bottom: 14px; }
 .pick .bar i { display: block; height: 100%; width: 0; background: var(--text); border-radius: 3px; }
-.pick[aria-expanded="true"] .bar i { animation: fill var(--dur, 9s) linear forwards; }
+.pick[aria-expanded="true"] .bar i { animation: fill var(--dur, 5s) linear forwards; }
 .show.paused .pick .bar i { animation-play-state: paused; }
 .show.manual .pick[aria-expanded="true"] .bar i { animation: none; width: 100%; }
 @keyframes fill { to { width: 100%; } }
