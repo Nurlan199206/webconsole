@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features — WebConsole</title>
+<meta name="description" content="Overview dashboard, event stream, logs, terminal, YAML editor, bulk pod actions, metrics and graphs, LDAP sign-in.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8.5 4.5v9L12 22l-8.5-6.5v-9z"/><circle cx="12" cy="11.5" r="3"/></svg> WebConsole</a>
+    <div class="links" id="links"><a href="index.html">Home</a><a href="features.html" aria-current="page">Features</a><a href="screenshots.html">Screenshots</a><a href="docs.html">Docs</a><a href="security.html">Security</a><a href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch light/dark theme" title="Light / dark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <button class="icon-btn" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</nav>
+<main id="main">
+
+<div class="page-hero"><div class="wrap">
+  <h1>Console<br><span class="grad">capabilities</span></h1>
+  <p class="lead">The functions available today, grouped by task. Click a picture to see the full screen.</p>
+</div></div>
+
+<section style="padding-top:24px">
+  <div class="wrap">
+    <div class="feat"><div class="text reveal"><h3>Overview dashboard</h3><p>Three columns of cards with the current state of the cluster.</p><ul><li>Details: version, platform, age, nodes, OS, runtime, API address and when its certificate ends</li><li>Status: cluster, API server, certificates, nodes, pods, volumes, metrics-server and Prometheus</li><li>Inventory of up to 15 kinds with an icon and a count for every state</li><li>Utilization tiles with mini graphs, top nodes, top pods and projects</li><li>Activity: what is changing right now and the recent events, in a list that scrolls</li></ul></div><figure class="pic reveal"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Overview"><img src="assets/images/1.png" data-full="assets/images/1.png" alt="Overview" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></figure></div>
+    <div class="feat"><div class="text reveal"><h3>Event stream</h3><p>A timeline of cluster events that updates continuously. Pause the stream to read; filter to find a specific event.</p><ul><li>Filter by resource and by type (Normal or Warning) with check boxes</li><li>Text filter by name or message; <kbd>/</kbd> jumps to it</li><li>Time range from 15 minutes to all time</li><li>Active filters shown as chips you can remove one by one</li><li>Warnings framed in amber, repeated events with their count</li></ul></div><figure class="pic reveal"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Events"><img src="assets/images/2.png" data-full="assets/images/2.png" alt="Events" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></figure></div>
+    <div class="feat"><div class="text reveal"><h3>Log streaming</h3><p>The log is followed as it grows. When the kubelet closes the stream or the log rotates, the view reconnects and continues after the last line shown.</p><ul><li>Line numbers, search with highlighting, next/previous match and Ctrl+F</li><li>Six color pairs to choose from, download, previous instance, wrap lines</li><li>Scrolling up freezes the view and counts the new lines below</li><li>Keeps the last 10 000 lines; a keep-alive holds quiet streams open behind proxies</li></ul></div><figure class="pic reveal"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Pod logs"><img src="assets/images/4.png" data-full="assets/images/4.png" alt="Pod logs" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></figure></div>
+    <div class="feat"><div class="text reveal"><h3>Container terminal</h3><p>An interactive shell in any container of a pod, from the browser. Pasted text arrives without bracketed-paste markers.</p><ul><li>Pick the container, expand to full width</li><li>Port forwarding from a pod to a local port (off by default)</li></ul></div><figure class="pic reveal"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Terminal"><img src="assets/images/5.png" data-full="assets/images/5.png" alt="Terminal" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></figure></div>
+    <div class="feat"><div class="text reveal"><h3>YAML and workload actions</h3><p>View and edit the manifest, or create objects from YAML with several documents at once.</p><ul><li>Colored YAML with folding and line numbers</li><li>Scale, restart, cordon and uncordon, suspend and run CronJobs by hand</li><li>Deployment actions: autoscaler, disruption budget, storage, update strategy, limits, probes, labels and annotations</li><li>Environment variables of Deployments, StatefulSets and DaemonSets, with the ones from a field or a secret framed</li></ul></div><figure class="pic reveal"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="YAML editor"><img src="assets/images/6.png" data-full="assets/images/6.png" alt="YAML editor" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></figure></div>
+    <div class="feat"><div class="text reveal"><h3>Bulk pod actions</h3><p>Select pods and use the Actions menu to restart or delete them. Restart deletes the pods so that their controllers recreate them.</p><ul><li>Select rows or all of them; the check boxes can be switched off</li><li>Pods without a controller are skipped on restart</li><li>Live CPU and memory with a small graph of the last hour in every row</li></ul></div><figure class="pic reveal"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Pods"><img src="assets/images/3.png" data-full="assets/images/3.png" alt="Pods" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></figure></div>
+    <div class="feat"><div class="text reveal"><h3>Metrics and graphs</h3><p>Current values from metrics-server and history from Prometheus; the same graphs on every level.</p><ul><li>CPU, memory, filesystem, network and pod count</li><li>Cluster, nodes, pods, and the sum over the pods of a Deployment, StatefulSet or DaemonSet</li><li>Ranges of 1, 6 and 24 hours; graphs show only to users who may read the object</li></ul></div><figure class="pic reveal"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Node utilization graphs"><img src="assets/images/9.png" data-full="assets/images/9.png" alt="Node utilization graphs" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></figure></div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="center reveal"><h2>Lists, projects and appearance</h2></div>
+    <div class="grid">
+      <article class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M9 9v11M15 9v11"/></svg></div><h3>Configurable lists</h3><p>Show, hide, reorder and resize the columns of every list; the choice is remembered in the browser.</p><ul><li>Lists kept current by a watch</li><li>Filter by name</li></ul></article>
+      <article class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div><h3>Projects and kinds</h3><p>A project picker with search and favorite projects shown first.</p><ul><li>Workloads, networking, storage, configuration</li><li>Nodes, RBAC, CRDs and Routes</li></ul></article>
+      <article class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></div><h3>Token or LDAP sign-in</h3><p>Sign in with an API token or a directory account. LDAP users act through impersonation, so RBAC still decides.</p><ul><li>LDAP is configured in the UI, with a connection test</li></ul></article>
+      <article class="card"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Themes and color</h3><p>Neutral grays in both themes, following the system until you choose.</p><ul><li>Selectable color of buttons and highlights</li><li>A label on the login page to tell clusters apart</li></ul></article>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b>WebConsole</b> — a web UI for Kubernetes: Go backend, React frontend, sign-in with a token or LDAP.</p>
+      <p>An independent project, not affiliated with the Kubernetes project. Kubernetes is a trademark of The Linux Foundation.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="docs.html">Docs</a>
+      <a href="security.html">Security</a>
+      <a href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</footer>
+<dialog id="viewer" aria-label="Screenshot">
+  <div class="bar"><strong></strong>
+    <button type="button" data-prev aria-label="Previous">‹ Prev</button>
+    <button type="button" data-next aria-label="Next">Next ›</button>
+    <button type="button" data-close aria-label="Close">Close</button>
+  </div>
+  <img alt="">
+</dialog>
+<script src="assets/site.js"></script>
+</body>
+</html>

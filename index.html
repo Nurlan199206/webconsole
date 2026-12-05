@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebConsole — web console for Kubernetes</title>
+<meta name="description" content="Manage Kubernetes clusters from the browser. Needs as little as 16 MB of RAM. Kubernetes 1.23 and newer: a single Go binary, token or LDAP sign-in, live lists, logs, terminal, YAML editor and metrics.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8.5 4.5v9L12 22l-8.5-6.5v-9z"/><circle cx="12" cy="11.5" r="3"/></svg> WebConsole</a>
+    <div class="links" id="links"><a href="index.html" aria-current="page">Home</a><a href="features.html">Features</a><a href="screenshots.html">Screenshots</a><a href="docs.html">Docs</a><a href="security.html">Security</a><a href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch light/dark theme" title="Light / dark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <button class="icon-btn" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</nav>
+<main id="main">
+
+<header class="hero">
+  <div class="wrap">
+    <p class="pill reveal in"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg>Needs as little as 16&nbsp;MB of RAM</p>
+    <h1>Manage your clusters<br><span class="grad">enjoyably</span></h1>
+    <p class="lead">Cluster management in the browser: workloads, logs, terminal, YAML and metrics in one interface. A single Go binary. Supports Kubernetes 1.23 and newer.</p>
+    <div class="cta">
+      <a class="btn" href="docs.html#quick-start">Installation</a>
+      <a class="go" href="screenshots.html">Screenshots</a>
+      <a class="go" href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+  <div class="stage-hero reveal">
+    <div class="window">
+      <div class="bar"><i></i><i></i><i></i><span>WebConsole</span></div>
+      <div class="crop" style="aspect-ratio:1.9" data-zoom data-title="Overview"><img src="assets/images/1.png" data-full="assets/images/1.png" alt="The Overview page: details, status, utilization and activity" style="width:160.599%;left:-18.454%;top:-14.807%" decoding="async"></div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap wide">
+    <div class="center reveal">
+      <div class="eyebrow">Capabilities</div>
+      <h2>Key capabilities</h2>
+    </div>
+    <div class="show reveal"><div class="view"><div class="slide" id="slide-0" role="group" aria-label="Overview"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Overview"><img src="assets/images/1.png" data-full="assets/images/1.png" alt="Overview" style="width:114.591%;left:-13.167%;top:-4.927%" decoding="async"></div></div><div class="slide" id="slide-1" role="group" aria-label="Events"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Events"><img src="assets/images/2.png" data-full="assets/images/2.png" alt="Events" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></div><div class="slide" id="slide-2" role="group" aria-label="Pod logs"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Pod logs"><img src="assets/images/4.png" data-full="assets/images/4.png" alt="Pod logs" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></div><div class="slide" id="slide-3" role="group" aria-label="Terminal"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Terminal"><img src="assets/images/5.png" data-full="assets/images/5.png" alt="Terminal" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></div><div class="slide" id="slide-4" role="group" aria-label="YAML editor"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="YAML editor"><img src="assets/images/6.png" data-full="assets/images/6.png" alt="YAML editor" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></div><div class="slide" id="slide-5" role="group" aria-label="Pods"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Pods"><img src="assets/images/3.png" data-full="assets/images/3.png" alt="Pods" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></div><div class="slide" id="slide-6" role="group" aria-label="Node utilization graphs"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Node utilization graphs"><img src="assets/images/9.png" data-full="assets/images/9.png" alt="Node utilization graphs" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></div><div class="slide" id="slide-7" role="group" aria-label="Deployment"><div class="crop" style="aspect-ratio:1.846" data-zoom data-title="Deployment"><img src="assets/images/7.png" data-full="assets/images/7.png" alt="Deployment" style="width:114.591%;left:-13.167%;top:-4.927%" loading="lazy" decoding="async"></div></div><span class="hint">Click the picture to enlarge it</span></div><div class="picks"><button class="pick" type="button" data-text="Cluster overview. Details, status, certificate expiry, resource utilization with graphs, top consumers and current activity." aria-expanded="true" aria-controls="slide-0"><span class="bar"><i></i></span><h3>Overview</h3></button><button class="pick" type="button" data-text="Event stream. A live timeline with filters by resource and type, a time range, text search (shortcut: <kbd>/</kbd>) and a pause control." aria-expanded="false" aria-controls="slide-1"><span class="bar"><i></i></span><h3>Events</h3></button><button class="pick" type="button" data-text="Pod logs. Continuous streaming with automatic reconnection when the kubelet closes the stream or the log rotates; the view resumes after the last received line." aria-expanded="false" aria-controls="slide-2"><span class="bar"><i></i></span><h3>Logs</h3></button><button class="pick" type="button" data-text="Container terminal. An interactive shell in any container of a pod, opened from the browser." aria-expanded="false" aria-controls="slide-3"><span class="bar"><i></i></span><h3>Terminal</h3></button><button class="pick" type="button" data-text="YAML editor. Syntax highlighting, folding and line numbers; save changes or create objects from several documents." aria-expanded="false" aria-controls="slide-4"><span class="bar"><i></i></span><h3>YAML</h3></button><button class="pick" type="button" data-text="Bulk pod actions. Restart or delete the selected pods; each row shows current CPU and memory with a graph of the last hour." aria-expanded="false" aria-controls="slide-5"><span class="bar"><i></i></span><h3>Pods</h3></button><button class="pick" type="button" data-text="Prometheus metrics. CPU, memory, filesystem, network and pod count for the cluster, nodes, pods and workloads over 1, 6 or 24 hours." aria-expanded="false" aria-controls="slide-6"><span class="bar"><i></i></span><h3>Metrics</h3></button><button class="pick" type="button" data-text="Scaling and configuration. Change the replica count; the autoscaler, limits, probes, labels and update strategy are available in the Actions menu." aria-expanded="false" aria-controls="slide-7"><span class="bar"><i></i></span><h3>Scaling</h3></button></div><p class="caption" aria-live="polite"></p></div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="facts">
+      <div class="fact reveal"><b>16&nbsp;MB</b><span>RAM is enough to run it</span></div>
+      <div class="fact reveal d1"><b>1 binary</b><span>The frontend is built in</span></div>
+      <div class="fact reveal d2"><b>Token + LDAP</b><span>LDAP is configured in the interface</span></div>
+      <div class="fact reveal d3"><b>Live</b><span>Changes are delivered immediately</span></div>
+      <div class="fact reveal d3"><b>1.23+</b><span>Kubernetes versions</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap wide">
+    <div class="center reveal">
+      <div class="eyebrow">Interface</div>
+      <h2>Console interface</h2>
+      <p class="lead">Neutral palette and readable type. Light and dark themes; the system setting is followed until a theme is chosen.</p>
+    </div>
+    <div class="tall"><figure class="reveal d1"><div class="crop" style="aspect-ratio:0.8" data-zoom data-title="Details and inventory"><img src="assets/images/1.png" data-full="assets/images/1.png" alt="Details and inventory" style="width:402.500%;left:-46.875%;top:-21.875%" loading="lazy" decoding="async"></div><figcaption><b>Details and inventory</b><span>Version, platform, certificate expiry and the inventory of resource kinds.</span></figcaption></figure><figure class="reveal d2"><div class="crop" style="aspect-ratio:0.8" data-zoom data-title="Status and utilization"><img src="assets/images/1.png" data-full="assets/images/1.png" alt="Status and utilization" style="width:269.738%;left:-98.953%;top:-6.702%" loading="lazy" decoding="async"></div><figcaption><b>Status and utilization</b><span>State of each area; problems are listed with links to the objects.</span></figcaption></figure><figure class="reveal d3"><div class="crop" style="aspect-ratio:0.8" data-zoom data-title="Activity"><img src="assets/images/1.png" data-full="assets/images/1.png" alt="Activity" style="width:360.280%;left:-255.944%;top:-19.580%" loading="lazy" decoding="async"></div><figcaption><b>Activity</b><span>Current changes in the cluster and the latest events.</span></figcaption></figure></div>
+    <p class="center reveal" style="margin-top:40px"><a class="go" href="screenshots.html">All screenshots</a></p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="center reveal">
+      <div class="eyebrow">Architecture</div>
+      <h2>A layer in front of<br>the Kubernetes API server</h2>
+    </div>
+    <div class="arch reveal">
+      <svg viewBox="0 0 520 300" role="img" aria-label="Browser, WebConsole backend, Kubernetes API server, Prometheus and LDAP">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
+        <rect class="box" x="10" y="115" width="110" height="70" rx="12"/><text x="65" y="146" text-anchor="middle">Browser</text><text class="sub" x="65" y="166" text-anchor="middle">React app</text>
+        <rect class="hot" x="195" y="105" width="140" height="90" rx="14"/><text x="265" y="142" text-anchor="middle">WebConsole</text><text class="sub" x="265" y="162" text-anchor="middle">Go backend</text><text class="sub" x="265" y="178" text-anchor="middle">sessions · proxy</text>
+        <rect class="box" x="400" y="20" width="110" height="64" rx="12"/><text x="455" y="50" text-anchor="middle">Kubernetes</text><text class="sub" x="455" y="68" text-anchor="middle">API server</text>
+        <rect class="box" x="400" y="118" width="110" height="64" rx="12"/><text x="455" y="148" text-anchor="middle">Prometheus</text><text class="sub" x="455" y="166" text-anchor="middle">graphs</text>
+        <rect class="box" x="400" y="216" width="110" height="64" rx="12"/><text x="455" y="246" text-anchor="middle">LDAP</text><text class="sub" x="455" y="264" text-anchor="middle">directory</text>
+        <path class="line" d="M120 150H193" marker-end="url(#ah)"/>
+        <path class="line" d="M335 125C365 125 370 55 398 55" marker-end="url(#ah)"/>
+        <path class="line" d="M335 150H398" marker-end="url(#ah)"/>
+        <path class="line" d="M335 175C365 175 370 245 398 245" marker-end="url(#ah)"/>
+        <text class="sub" x="157" y="140" text-anchor="middle">cookie</text>
+      </svg>
+      <ol class="steps">
+        <li><b>The browser holds only a session cookie</b>The cluster token never leaves the backend: it stays in memory.</li>
+        <li><b>The backend proxies and checks</b>It forwards API calls with the user's own identity, filters dangerous headers and verifies the request origin.</li>
+        <li><b>The API server decides</b>Kubernetes RBAC stays the single source of truth for what a user may see and change.</li>
+        <li><b>Metrics are optional</b>metrics-server gives live numbers, Prometheus gives history; without them the rest still works.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="eyebrow">Installation</div>
+      <h2>Deploying the console</h2>
+      <p class="lead">Docker is the only requirement. Build the image, specify the API server address and sign in with a token.</p>
+      <div class="cta">
+        <a class="btn" href="docs.html#quick-start">Documentation</a>
+        <a class="go" href="security.html">Security and compatibility</a>
+        <a class="go" href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">Source code on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b>WebConsole</b> — a web UI for Kubernetes: Go backend, React frontend, sign-in with a token or LDAP.</p>
+      <p>An independent project, not affiliated with the Kubernetes project. Kubernetes is a trademark of The Linux Foundation.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="docs.html">Docs</a>
+      <a href="security.html">Security</a>
+      <a href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</footer>
+<dialog id="viewer" aria-label="Screenshot">
+  <div class="bar"><strong></strong>
+    <button type="button" data-prev aria-label="Previous">‹ Prev</button>
+    <button type="button" data-next aria-label="Next">Next ›</button>
+    <button type="button" data-close aria-label="Close">Close</button>
+  </div>
+  <img alt="">
+</dialog>
+<script src="assets/site.js"></script>
+</body>
+</html>

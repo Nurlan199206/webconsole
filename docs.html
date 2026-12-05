@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs — WebConsole</title>
+<meta name="description" content="Install WebConsole with Docker or in the cluster, configure LDAP, Prometheus graphs, port forwarding and all options.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8.5 4.5v9L12 22l-8.5-6.5v-9z"/><circle cx="12" cy="11.5" r="3"/></svg> WebConsole</a>
+    <div class="links" id="links"><a href="index.html">Home</a><a href="features.html">Features</a><a href="screenshots.html">Screenshots</a><a href="docs.html" aria-current="page">Docs</a><a href="security.html">Security</a><a href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch light/dark theme" title="Light / dark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <button class="icon-btn" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</nav>
+<main id="main">
+
+<div class="page-hero"><div class="wrap">
+  <h1>Install, configure,<br><span class="grad">operate</span></h1>
+  <p class="lead">From a container on your laptop to a deployment in the cluster with LDAP and graphs.</p>
+</div></div>
+<div class="wrap docs">
+  <aside class="toc" aria-label="On this page">
+    <b>On this page</b>
+    <a href="#quick-start">Quick start</a>
+    <a href="#cluster">Deploying in the cluster</a>
+    <a href="#nginx">Behind nginx</a>
+    <a href="#ldap">LDAP</a>
+    <a href="#prometheus">Graphs (Prometheus)</a>
+    <a href="#port-forward">Port forwarding</a>
+    <a href="#options">Options</a>
+    <a href="#development">Development</a>
+  </aside>
+  <div class="doc">
+    <h2 id="quick-start">Quick start</h2>
+    <p>Only Docker is required. The image is built from the repository, so no local Go or Node is needed.</p>
+    <div class="code"><button type="button">Copy</button><pre><span class="c"># build the image</span>
+make docker
+
+<span class="c"># API server address and CA from the current kubeconfig</span>
+kubectl config view --raw --minify -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d &gt; ca.crt
+API=$(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')
+
+docker run --rm --network host -v "$PWD/ca.crt:/ca.crt:ro" -v webconsole-data:/data webconsole:latest \
+  -listen 127.0.0.1:9000 -api-server "$API" -ca-file /ca.crt</pre></div>
+    <p>Open <code>http://127.0.0.1:9000</code> and paste a token:</p>
+    <div class="code"><button type="button">Copy</button><pre>kubectl create namespace webconsole
+kubectl apply -f deploy/admin-user.yaml   <span class="c"># test cluster-admin; or use your own ServiceAccount</span>
+kubectl -n webconsole create token console-admin --duration=8h</pre></div>
+
+    <h2 id="cluster">Deploying in the cluster</h2>
+    <p>The shortest way is <code>deploy/deployment.yaml</code> with <code>deploy/service.yaml</code>: token sign-in only, no volumes.
+    The full installation, with LDAP and a persistent volume:</p>
+    <div class="code"><button type="button">Copy</button><pre>docker build -t &lt;registry&gt;/webconsole:0.2.0 . &amp;&amp; docker push &lt;registry&gt;/webconsole:0.2.0
+<span class="c"># set this image in deploy/webconsole.yaml</span>
+kubectl apply -f deploy/webconsole.yaml
+kubectl apply -f deploy/ldap-impersonation.yaml   <span class="c"># only for LDAP sign-in</span>
+kubectl -n webconsole port-forward svc/webconsole 9000:9000</pre></div>
+    <div class="callout warn"><strong>Over a network use HTTPS only.</strong> Use an Ingress with TLS and <code>WEBCONSOLE_SECURE_COOKIE=true</code>, or the <code>-tls-cert</code> and <code>-tls-key</code> options. An Ingress must pass the original <code>Host</code> header and support WebSocket. With several users HTTPS also lets browsers use HTTP/2; plain HTTP allows only six connections per address, which several tabs with followed logs can exhaust.</div>
+
+    <h2 id="nginx">Behind nginx</h2>
+    <p>The repository has an example, <code>nginx/webconsole.conf</code>: TLS, WebSocket and unbuffered logs. The console must be served from the root of a (sub)domain; a sub-URL is not supported.</p>
+
+    <h2 id="ldap">LDAP</h2>
+    <p>Kubernetes cannot check LDAP passwords itself. The console verifies them against the directory and then calls the API with its own service account, <a href="https://kubernetes.io/docs/reference/access-authn-authz/authentication/#user-impersonation">impersonating</a> the user as <code>ldap:&lt;username&gt;</code> with groups <code>ldap:&lt;group&gt;</code>.</p>
+    <ol>
+      <li><strong>Give the console an impersonation token.</strong> In the cluster apply <code>deploy/ldap-impersonation.yaml</code>; outside it, pass <code>-impersonator-token-file</code> with a token of a ServiceAccount bound to that ClusterRole.</li>
+      <li><strong>Log in with a token that has full cluster rights</strong> and open <em>Administration → LDAP authentication</em>.</li>
+      <li><strong>Fill in the server,</strong> use <em>Test connection</em>, enable and save.</li>
+      <li><strong>Grant rights with RBAC.</strong> LDAP users have none by default.</li>
+    </ol>
+    <div class="code"><button type="button">Copy</button><pre>kubectl create clusterrolebinding ldap-admins --clusterrole=cluster-admin --group=ldap:k8s-admins
+kubectl -n demo create rolebinding ldap-devs --clusterrole=edit --group=ldap:developers</pre></div>
+    <div class="callout warn"><strong>Password file.</strong> Settings are stored in <code>&lt;data-dir&gt;/ldap.json</code> (mode 0600). The bind password is stored there <strong>unencrypted</strong>.</div>
+
+    <h2 id="prometheus">Graphs (Prometheus)</h2>
+    <p>Start the console with the address of Prometheus, for example <code>-prometheus-url http://prometheus-operated.monitoring:9090</code>. If it needs a token and its own CA, add <code>-prometheus-token-file</code> and <code>-prometheus-ca-file</code>.</p>
+    <p>Prometheus does not check Kubernetes permissions, so the browser cannot send queries. The console runs its own fixed queries and shows the graphs of a node, pod or workload only to users who may <code>get</code> it (a workload also needs <code>list</code> of its pods), and the small graphs of the pod and node lists to users who may <code>list</code> them.</p>
+    <ul>
+      <li>Node graphs need node-exporter (<code>node_uname_info</code> must carry the node's host name).</li>
+      <li>Pod graphs need the cAdvisor metrics. With containerd (k3s) cAdvisor reports no filesystem usage of containers, so that graph stays empty.</li>
+      <li>Live CPU and memory need <a href="https://github.com/kubernetes-sigs/metrics-server">metrics-server</a>; without it the values show "—".</li>
+    </ul>
+    <p>For a test cluster without Prometheus: <code>kubectl apply -f deploy/prometheus-test.yaml</code>, then <code>-prometheus-url http://prometheus.monitoring:9090</code> for a console running in the cluster.</p>
+
+    <h2 id="port-forward">Port forwarding</h2>
+    <p>Start the console with <code>-port-forward</code>. The Port forward tab of a pod then opens a port on <strong>127.0.0.1 of the host that runs the console</strong> and carries every connection to it to a port of the pod, as <code>kubectl port-forward</code> does.</p>
+    <div class="callout"><strong>Intended for a local machine.</strong> In a container or a cluster the port is not reachable from outside, and anybody on the host can use an open port without signing in. The user needs the right to <code>create</code> <code>pods/portforward</code>; forwards close when stopped, on sign-out or when the session ends (at most 10 per session). The API server must support port forwarding over WebSocket (Kubernetes 1.31+; tested on 1.34).</div>
+
+    <h2 id="options">Options</h2>
+    <p>Every option is a flag or an environment variable.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Flag</th><th>Environment variable</th><th>Default</th></tr></thead>
+      <tbody><tr><td><code>-listen</code></td><td><code>WEBCONSOLE_LISTEN</code></td><td>127.0.0.1:9000 (0.0.0.0:9000 in the image)</td></tr><tr><td><code>-api-server</code></td><td><code>WEBCONSOLE_API_SERVER</code></td><td>auto-detected in the cluster</td></tr><tr><td><code>-ca-file</code></td><td><code>WEBCONSOLE_CA_FILE</code></td><td>cluster CA / system roots</td></tr><tr><td><code>-insecure-skip-tls-verify</code></td><td><code>WEBCONSOLE_INSECURE_SKIP_TLS_VERIFY</code></td><td>false (for testing only)</td></tr><tr><td><code>-tls-cert, -tls-key</code></td><td><code>WEBCONSOLE_TLS_CERT, WEBCONSOLE_TLS_KEY</code></td><td>no TLS</td></tr><tr><td><code>-secure-cookie</code></td><td><code>WEBCONSOLE_SECURE_COOKIE</code></td><td>false (true with -tls-cert)</td></tr><tr><td><code>-cluster-name</code></td><td><code>WEBCONSOLE_CLUSTER_NAME</code></td><td>kubernetes</td></tr><tr><td><code>-login-label</code></td><td><code>WEBCONSOLE_LOGIN_LABEL</code></td><td>none (text in the top left corner of the login page)</td></tr><tr><td><code>-data-dir</code></td><td><code>WEBCONSOLE_DATA_DIR</code></td><td>data (/data in the image)</td></tr><tr><td><code>—</code></td><td><code>TZ</code></td><td>UTC in the image; e.g. Asia/Almaty sets the time zone of the console's own log</td></tr><tr><td><code>-impersonator-token-file</code></td><td><code>WEBCONSOLE_IMPERSONATOR_TOKEN_FILE</code></td><td>none (LDAP sign-in unavailable)</td></tr><tr><td><code>-port-forward</code></td><td><code>WEBCONSOLE_PORT_FORWARD</code></td><td>false</td></tr><tr><td><code>-prometheus-url</code></td><td><code>WEBCONSOLE_PROMETHEUS_URL</code></td><td>none (no graphs)</td></tr><tr><td><code>-prometheus-token-file</code></td><td><code>WEBCONSOLE_PROMETHEUS_TOKEN_FILE</code></td><td>none</td></tr><tr><td><code>-prometheus-ca-file</code></td><td><code>WEBCONSOLE_PROMETHEUS_CA_FILE</code></td><td>system roots</td></tr><tr><td><code>-session-ttl</code></td><td>—</td><td>12h</td></tr><tr><td><code>-idle-timeout</code></td><td>—</td><td>2h (an open tab polls the API and keeps the session alive)</td></tr></tbody>
+    </table></div>
+
+    <h2 id="development">Development</h2>
+    <p>Go 1.27+ and Node 24+.</p>
+    <div class="code"><button type="button">Copy</button><pre>make run-backend API=https://&lt;api&gt;:6443 CA=ca.crt
+make run-frontend   <span class="c"># http://localhost:5173</span>
+make test
+make test-ldap      <span class="c"># needs Docker</span>
+make e2e            <span class="c"># smoke tests in a browser against a running console and a cluster</span></pre></div>
+    <p><code>make e2e</code> needs <code>E2E_URL</code> (the console) and <code>E2E_TOKEN</code> (a token with cluster-admin rights). It creates the project <code>e2e-smoke</code> with a Deployment, signs in, filters a list, opens YAML, changes the pod count, opens the Metrics tab, searches the log, forwards a port, and then deletes the project. The first run needs <code>npx playwright install chromium</code>.</p>
+    <p>The repository layout: <code>backend/</code> (Go: sessions, LDAP, API proxy, SPA hosting), <code>frontend/</code> (React, TypeScript, Vite), <code>deploy/</code> (manifests and test LDAP data), <code>nginx/</code> (example reverse proxy configuration).</p>
+  </div>
+</div>
+
+</main>
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b>WebConsole</b> — a web UI for Kubernetes: Go backend, React frontend, sign-in with a token or LDAP.</p>
+      <p>An independent project, not affiliated with the Kubernetes project. Kubernetes is a trademark of The Linux Foundation.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="docs.html">Docs</a>
+      <a href="security.html">Security</a>
+      <a href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

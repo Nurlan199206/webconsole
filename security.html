@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security and compatibility — WebConsole</title>
+<meta name="description" content="How WebConsole protects tokens and sessions, and which Kubernetes versions (1.23 and newer) it needs.">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8.5 4.5v9L12 22l-8.5-6.5v-9z"/><circle cx="12" cy="11.5" r="3"/></svg> WebConsole</a>
+    <div class="links" id="links"><a href="index.html">Home</a><a href="features.html">Features</a><a href="screenshots.html">Screenshots</a><a href="docs.html">Docs</a><a href="security.html" aria-current="page">Security</a><a href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub ↗</a></div>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch light/dark theme" title="Light / dark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <button class="icon-btn" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+  </div>
+</nav>
+<main id="main">
+
+<div class="page-hero"><div class="wrap">
+  <h1>Security<br><span class="grad">and compatibility</span></h1>
+  <p class="lead">How the console protects tokens and sessions, and what it requires from the cluster.</p>
+</div></div>
+
+<section style="padding-top:40px">
+  <div class="wrap">
+    <div class="center reveal"><h2>Security</h2></div>
+    <ul class="checks">
+      <li class="reveal"><b>Tokens stay in backend memory.</b> The browser holds a random session ID in an HttpOnly, SameSite=Strict cookie.</li>
+      <li class="reveal"><b>CSRF and WebSocket hijacking</b> are blocked by checking the Origin of every change and every socket.</li>
+      <li class="reveal"><b>No header smuggling:</b> Impersonate-* and Authorization headers from the browser never reach the cluster.</li>
+      <li class="reveal"><b>LDAP is hardened:</b> identities are always prefixed with <code>ldap:</code>, empty passwords are rejected, failed attempts are rate limited (5 per user and 30 per client address in 5 minutes).</li>
+      <li class="reveal"><b>Only cluster admins</b> can read or change the LDAP settings.</li>
+      <li class="reveal"><b>Dangerous paths are closed:</b> the proxy subresource of pods, services and nodes is blocked, and API responses carry a sandbox CSP.</li>
+    </ul>
+    <h3 style="margin-top:52px">Notes</h3>
+    <ul class="doc" style="color:var(--muted);padding-left:22px">
+      <li>A disabled or removed LDAP account keeps an existing session until it expires (up to <code>-session-ttl</code>).</li>
+      <li>Sessions are lost when the console restarts.</li>
+      <li>Behind a proxy all users share its address, so the rate limit of failed logins is shared too.</li>
+      <li>The LDAP bind password is stored unencrypted in the data directory (file mode 0600).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="center reveal">
+      <h2>Kubernetes 1.23 and newer</h2>
+      <p class="lead">Only Kubernetes 1.34 (k3s v1.34.1) has been tested. The other versions are expected to work, judging by the API versions the console uses; they are not test results.</p>
+    </div>
+    <div class="table-wrap reveal" style="margin-top:48px"><table>
+      <thead><tr><th>Kubernetes</th><th>Status</th><th>Limitations</th></tr></thead>
+      <tbody>
+        <tr><td>1.34</td><td><span class="tag ok">tested</span></td><td>—</td></tr>
+        <tr><td>1.28 – 1.33, and newer than 1.34</td><td><span class="tag maybe">expected</span></td><td>not tested</td></tr>
+        <tr><td>1.23 – 1.27</td><td><span class="tag maybe">expected</span></td><td>no SelfSubjectReview v1: token sign-in takes a fallback path and shows "token user" instead of the user name</td></tr>
+        <tr><td>older than 1.23</td><td><span class="tag no">not supported</span></td><td>several pages and the deployment manifests rely on newer APIs</td></tr>
+      </tbody>
+    </table></div>
+    <div class="table-wrap reveal"><table>
+      <thead><tr><th>Component</th><th>Requirement</th></tr></thead>
+      <tbody>
+        <tr><td>CPU and memory metrics</td><td>metrics-server; without it the values show "—"</td></tr>
+        <tr><td>Graphs of nodes and pods</td><td>Prometheus with node-exporter and the kubelet's cAdvisor metrics</td></tr>
+        <tr><td>LDAP sign-in</td><td>impersonation rights, see <code>deploy/ldap-impersonation.yaml</code></td></tr>
+        <tr><td><code>kubectl create token</code></td><td>Kubernetes and kubectl 1.24+</td></tr>
+        <tr><td>Port forwarding</td><td>an API server with port forwarding over WebSocket (Kubernetes 1.31+)</td></tr>
+        <tr><td>Distributions</td><td>tested on k3s only; other distributions are not tested</td></tr>
+        <tr><td>Browsers</td><td>tested in Chromium only; Chrome and Edge 111+, Firefox 113+ and Safari 16.4+ are expected to work</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+</main>
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b>WebConsole</b> — a web UI for Kubernetes: Go backend, React frontend, sign-in with a token or LDAP.</p>
+      <p>An independent project, not affiliated with the Kubernetes project. Kubernetes is a trademark of The Linux Foundation.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="features.html">Features</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="docs.html">Docs</a>
+      <a href="security.html">Security</a>
+      <a href="https://github.com/Nurlan199206/webconsole" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>
