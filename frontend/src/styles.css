@@ -511,7 +511,7 @@ input:not([type=checkbox]) { min-width: 0; }
 .ov-tile { padding: 12px; border: 1px solid var(--border); }
 .ov-tile-value { margin: 2px 0 4px; font-size: 24px; line-height: 1.2; }
 .ov-tile-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 16px; font-size: 12px; }
-.ov-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) minmax(5ch, auto); align-items: center; gap: 12px; padding: 4px 0; }
+.ov-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(40px, 1fr) 11ch; align-items: center; gap: 12px; padding: 4px 0; }
 .ov-top > a, .ov-top > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-top-n { text-align: right; font-variant-numeric: tabular-nums; }
 /* Bars of the top lists and of the cluster meters are green */
