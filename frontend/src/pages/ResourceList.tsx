@@ -9,6 +9,7 @@ import { Table, type Column } from '../components/Table'
 import { additionalColumnsFor, columnsFor } from '../columns'
 import { useProject, useSparks, useTitle, useUsage, useWatchedList } from '../hooks'
 import { eventTime, listPath, listTitle, type K8sObject, type ResourceDef } from '../k8s'
+import Events from './Events'
 import { useResourceDef } from './useResourceDef'
 
 export default function ResourceList() {
@@ -16,7 +17,7 @@ export default function ResourceList() {
   const { def, error } = useResourceDef()
   if (error) return <ErrorAlert error={error} />
   if (!def) return <Loading />
-  return <List key={res} def={def} />
+  return def.key === 'events' ? <Events key={res} def={def} /> : <List key={res} def={def} />
 }
 
 const SELECT_KEY = 'webconsole.select.pods'
