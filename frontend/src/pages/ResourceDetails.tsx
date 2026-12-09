@@ -311,19 +311,30 @@ async function copyText(text: string) {
   }
 }
 
-function CopyButton({ getText }: { getText: () => string }) {
+function CopyIcon({ getText }: { getText: () => string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
-      className="btn"
-      title="Copy to clipboard"
+      type="button"
+      className="icon-btn"
+      title={copied ? 'Copied' : 'Copy to clipboard'}
+      aria-label="Copy to clipboard"
       onClick={async () => {
         await copyText(getText())
         setCopied(true)
         setTimeout(() => setCopied(false), 1500)
       }}
     >
-      {copied ? 'Copied' : 'Copy'}
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        {copied ? (
+          <path d="M3 8.5l3.2 3.2L13 4.5" />
+        ) : (
+          <>
+            <rect x="5.5" y="5.5" width="8" height="8" rx="1.2" />
+            <path d="M10.5 5.5V3.7c0-.7-.5-1.2-1.2-1.2H3.7c-.7 0-1.2.5-1.2 1.2v5.6c0 .7.5 1.2 1.2 1.2h1.8" />
+          </>
+        )}
+      </svg>
     </button>
   )
 }
@@ -338,10 +349,8 @@ function DataSection({ obj, secret }: { obj: K8sObject; secret: boolean }) {
         <div className="data-item" key={key}>
           <div className="data-key">
             <b>{key}</b>
-            <span className="data-actions">
-              {secret && <button className="btn" onClick={() => setShown({ ...shown, [key]: !shown[key] })}>{shown[key] ? 'Hide' : 'Reveal'}</button>}
-              <CopyButton getText={() => (secret ? decode(value) : value)} />
-            </span>
+            {secret && <button className="btn" onClick={() => setShown({ ...shown, [key]: !shown[key] })}>{shown[key] ? 'Hide' : 'Reveal'}</button>}
+            <CopyIcon getText={() => (secret ? decode(value) : value)} />
           </div>
           <pre>{secret ? (shown[key] ? decode(value) : '••••••••') : value}</pre>
         </div>
