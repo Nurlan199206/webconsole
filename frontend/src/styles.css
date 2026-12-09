@@ -191,7 +191,13 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .data-key { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
 .icon-btn { display: inline-flex; padding: 4px; border: 0; background: none; color: var(--muted, inherit); cursor: pointer; border-radius: 3px; margin-left: auto; }
 .icon-btn:hover { color: var(--primary); background: var(--subtle); }
-.data-item pre { margin: 0; background: var(--subtle); padding: 10px; max-height: 300px; overflow: auto; }
+.card-head { display: flex; align-items: center; justify-content: space-between; }
+.link-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--primary); cursor: pointer; padding: 0; font: inherit; }
+.link-btn:hover { text-decoration: underline; }
+.data-box { background: var(--subtle); }
+.data-bar { display: flex; justify-content: flex-end; padding: 2px 6px; border-bottom: 1px solid var(--border); }
+.data-bar .icon-btn { margin-left: 0; }
+.data-item pre { margin: 0; background: none; padding: 10px; max-height: 300px; overflow: auto; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
 .grid .card { margin: 0; }

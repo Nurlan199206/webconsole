@@ -101,8 +101,8 @@ function podLimits(pod: K8sObject) {
   return { cpu: total('cpu'), memory: total('memory') }
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <div className="card"><h2>{title}</h2>{children}</div>
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return <div className="card">{action ? <div className="card-head"><h2>{title}</h2>{action}</div> : <h2>{title}</h2>}{children}</div>
 }
 
 /** Long values (labels, annotations) take a full row after the short ones, so the grid stays even. */
@@ -340,19 +340,28 @@ function CopyIcon({ getText }: { getText: () => string }) {
 }
 
 function DataSection({ obj, secret }: { obj: K8sObject; secret: boolean }) {
-  const [shown, setShown] = useState<Record<string, boolean>>({})
+  const [revealed, setRevealed] = useState(false)
   const entries = Object.entries<string>(obj.data ?? {})
+  const reveal = secret && entries.length > 0 && (
+    <button type="button" className="link-btn" onClick={() => setRevealed(!revealed)}>
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" />
+        <circle cx="8" cy="8" r="2" />
+        {revealed && <path d="M2.5 13.5l11-11" />}
+      </svg>
+      {revealed ? 'Hide values' : 'Reveal values'}
+    </button>
+  )
   return (
-    <Section title="Data">
+    <Section title="Data" action={reveal || undefined}>
       {!entries.length && <div className="muted">No data</div>}
       {entries.map(([key, value]) => (
         <div className="data-item" key={key}>
-          <div className="data-key">
-            <b>{key}</b>
-            {secret && <button className="btn" onClick={() => setShown({ ...shown, [key]: !shown[key] })}>{shown[key] ? 'Hide' : 'Reveal'}</button>}
-            <CopyIcon getText={() => (secret ? decode(value) : value)} />
+          <div className="data-key"><b>{key}</b></div>
+          <div className="data-box">
+            <div className="data-bar"><CopyIcon getText={() => (secret ? decode(value) : value)} /></div>
+            <pre>{secret ? (revealed ? decode(value) : '••••••••') : value}</pre>
           </div>
-          <pre>{secret ? (shown[key] ? decode(value) : '••••••••') : value}</pre>
         </div>
       ))}
     </Section>
