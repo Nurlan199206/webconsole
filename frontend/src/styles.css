@@ -189,6 +189,7 @@ pre, code, textarea { font-family: 'Red Hat Mono', ui-monospace, Menlo, Consolas
 .fields .field-wide { grid-column: 1 / -1; }
 .data-item { margin-bottom: 16px; }
 .data-key { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
+.data-actions { display: inline-flex; gap: 8px; margin-left: auto; }
 .data-item pre { margin: 0; background: var(--subtle); padding: 10px; max-height: 300px; overflow: auto; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }

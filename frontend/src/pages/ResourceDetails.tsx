@@ -295,6 +295,39 @@ function Summary({ def, obj, path, onChanged, afterDetails }: { def: ResourceDef
 
 const decode = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))
 
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    // navigator.clipboard is unavailable on plain http, so fall back to execCommand.
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    ta.remove()
+  }
+}
+
+function CopyButton({ getText }: { getText: () => string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      className="btn"
+      title="Copy to clipboard"
+      onClick={async () => {
+        await copyText(getText())
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1500)
+      }}
+    >
+      {copied ? 'Copied' : 'Copy'}
+    </button>
+  )
+}
+
 function DataSection({ obj, secret }: { obj: K8sObject; secret: boolean }) {
   const [shown, setShown] = useState<Record<string, boolean>>({})
   const entries = Object.entries<string>(obj.data ?? {})
@@ -305,7 +338,10 @@ function DataSection({ obj, secret }: { obj: K8sObject; secret: boolean }) {
         <div className="data-item" key={key}>
           <div className="data-key">
             <b>{key}</b>
-            {secret && <button className="btn" onClick={() => setShown({ ...shown, [key]: !shown[key] })}>{shown[key] ? 'Hide' : 'Reveal'}</button>}
+            <span className="data-actions">
+              {secret && <button className="btn" onClick={() => setShown({ ...shown, [key]: !shown[key] })}>{shown[key] ? 'Hide' : 'Reveal'}</button>}
+              <CopyButton getText={() => (secret ? decode(value) : value)} />
+            </span>
           </div>
           <pre>{secret ? (shown[key] ? decode(value) : '••••••••') : value}</pre>
         </div>
